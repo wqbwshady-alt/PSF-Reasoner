@@ -1,54 +1,32 @@
 # Mechanism-note benchmark
 
-This folder is the scored dataset for the methods note in `paper/manuscript.md`.
-It is not a ΔΔG benchmark. The withdrawn 118-case golden set
-(`docs/EVIDENCE-REVIEW.md`) is not in this folder and must not be copied back in.
+Scored dataset for `paper/manuscript.md`. It is not a ΔΔG benchmark. The
+withdrawn 118-case golden set (`docs/EVIDENCE-REVIEW.md`) is not here.
 
-`cases.json` keeps three verification statuses apart:
+Each record has one verification status: `verified`, `partial`, or `excluded`.
+`psf evaluate-mechanisms` reports those splits separately and does not pool them.
+A previous one-case verified rate is not a general accuracy.
 
-| Status | Meaning |
-| --- | --- |
-| `verified` | The hand-checked note accepts the recorded structural or literature fact. |
-| `partial` | A fact is recorded, but a comparison the note itself flags is incomplete. |
-| `excluded` | Named only to say it was left out. Not scored. |
+Verified paired structures are the 2004 V82A/indinavir case and the Shen et al.
+2010 amprenavir series (PMID 20695887), including the L90M catalytic-efficiency
+control. Partial but runnable cases are L90M/indinavir, the Liu et al. 2008
+flap series (PMID 18597780; wild-type coordinates are earlier depositions), and
+the Yun EGFR pairs. Case 20 has no double-mutant gefitinib crystal and is an
+unpaired insufficient-evidence probe. It is not compared with 2JIT or 2JIU.
+ABL1 T315I and D30N–nelfinavir stay excluded because first-hand tables were not
+opened.
 
-A record has one status. The evaluation command does not average verified and
-partial cases into one accuracy.
+Absolute Ki for PMID 15066177 is null. Other Ki, Kd, and Km strings are copied
+from the hand-checked note. “Mildly decreased” is stored as
+`decreased_ligand_binding` plus the fold, because the program has no mild bin.
 
-## What is filled in
-
-Only facts from the hand-checked note are stored. Missing Ki values, assay
-conditions, mutant PDB IDs, and unnamed mutations are `null` and marked
-pending. They were not filled from reviews or from the withdrawn golden set.
-
-- Case 1, verified: HIV-1 protease V82A / MK1, PDB 1SDT and 1SDV, PMID 15066177, relative Ki 3.3-fold. Absolute Ki pending.
-- Case 2, partial: L90M / indinavir, PDB 1SDT and 1SDU, same paper, relative Ki 0.16 (sensitization in that assay, not clinical resistance). Absolute Ki pending.
-- Cases 3–8, verified: Shen et al. 2010 amprenavir series, PMID 20695887 / PMC2975871, paired in that paper with 3NU3. Mutations: V32I, I50V, I54M, I54V, I84V, L90M. Case 8 is a catalytic-efficiency change, not an inhibitor-binding decrease. Mutant PDB IDs and Ki values are pending, so these cases are not run.
-- Cases 9–14, partial: one series record for Liu et al. 2008, PMID 18597780 / PMC2754059. Individual mutations were not named in the hand-checked note, so they are not invented as six rows. WT structures cited there are earlier depositions (2IEN, 3OXC replacing obsolete 2NMW).
-- EGFR, partial: L858R and G719S (mostly sensitization or mixed) and L858R/T790M versus gefitinib (classic resistance, no paired ligand-bound crystal). PMIDs 17349580 / PMC1939942 and 18227510 / PMC2538882. No Km/Kd values are stored. The note’s cases 18–20 were not given mutation names and are not invented.
-- Excluded, not scored: ABL1 T315I and HIV-1 protease D30N–nelfinavir, because first-hand Ki/Kd tables were not opened.
-
-No verified substrate-bound pair is in the set.
-
-## Run
-
-From the repository root, with the package installed:
+Coordinate files for the named PDB entries live in `examples/data/` and were
+taken from the public RCSB downloads of those entries.
 
 ```bash
 psf evaluate-mechanisms
 ```
 
-The command writes `benchmarks/mechanism_note/results/run.json`. A case is
-left blank when the paired structures or the mutation are not available.
-FoldX, mCSM-lig, PremPLI, and Rosetta are probed and skipped when they are
-not installed. Their absence is not filled with a score, and a score they
-did produce would stay an external number, not a PSF binding free energy.
-
-Primary metrics, each reported inside one verification status:
-
-- literature mechanism-class agreement, only where the literature class is one of the four PSF classes and the case actually ran
-- a separate negative-control check for literature classes outside that taxonomy (sensitization, catalytic-efficiency change): whether the run avoided `decreased_ligand_binding`
-- insufficient-evidence rate among completed runs
-- traceability: every `supports` / `contradicts` / `expected_evidence` id resolves inside the report
-
-ΔΔG RMSE is not computed.
+The command writes `results/run.json`. FoldX, Rosetta, PremPLI, and mCSM-lig
+are skipped when they are not installed. Their numbers are never a PSF binding
+free energy. ΔΔG RMSE is not computed.

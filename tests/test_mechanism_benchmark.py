@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from psf_reasoner.evaluation.mechanism_benchmark import (
     DEFAULT_DATASET,
@@ -12,7 +11,6 @@ from psf_reasoner.evaluation.mechanism_benchmark import (
     load_dataset,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
 KNOWN_BAD_PMIDS = {
     "2548654",
     "12730686",
@@ -23,7 +21,6 @@ KNOWN_BAD_PMIDS = {
     "19692680",
     "24722272",
 }
-ALLOWED_RELATIVE_KI = {3.3, 0.16}
 
 
 def _pmids(case: dict) -> set[str]:
@@ -34,74 +31,72 @@ def _pmids(case: dict) -> set[str]:
     return found
 
 
-def test_dataset_statuses_are_exclusive_and_ki_fields_stay_pending() -> None:
+def test_dataset_keeps_hand_checked_facts_and_statuses_apart() -> None:
     dataset = load_dataset()
-    statuses = {case["verification_status"] for case in dataset["cases"]}
-    assert statuses == {"verified", "partial", "excluded"}
-    assert dataset["dataset_id"] == "psf-mechanism-note-v1"
-    relative = []
-    for case in dataset["cases"]:
-        assert case["absolute_ki"] is None
-        if case["relative_ki_fold_vs_wt"] is not None:
-            relative.append(case["relative_ki_fold_vs_wt"])
-        assert _pmids(case).isdisjoint(KNOWN_BAD_PMIDS)
-        assert "118" not in case["case_id"]
-    assert set(relative) == ALLOWED_RELATIVE_KI
-    liu = next(case for case in dataset["cases"] if case["case_id"] == "LIU2008-FLAP-SERIES")
-    assert liu["verification_status"] == "partial"
-    assert liu["mutation"] is None
-    assert liu["n_cases_named_in_note"] == 6
-    shen_l90m = next(case for case in dataset["cases"] if case["case_id"] == "HIV1PR-L90M-APV-SHEN2010")
-    assert shen_l90m["literature_mechanism_class"] == "catalytic_efficiency_change"
-    assert shen_l90m["mutant_pdb"] is None
-    assert shen_l90m["runnable"] is False
-
-
-def test_evaluation_leaves_unrun_cases_blank_and_does_not_pool_statuses() -> None:
-    payload = evaluate_dataset(DEFAULT_DATASET)
-    assert "ddg_rmse" not in payload["metrics_by_verification_status"]
-    assert payload["not_primary"] == ["ddg_rmse"]
-    assert payload["metrics_by_verification_status"]["pooled_across_verification_status"] is None
-    by_id = {row["case_id"]: row for row in payload["cases"]}
+    by_id = {case["case_id"]: case for case in dataset["cases"]}
+    assert {case["verification_status"] for case in dataset["cases"]} == {
+        "verified",
+        "partial",
+        "excluded",
+    }
     v82a = by_id["HIV1PR-V82A-MK1"]
-    l90m = by_id["HIV1PR-L90M-MK1"]
-    assert v82a["ran"] is True
     assert v82a["verification_status"] == "verified"
-    assert v82a["predicted_resistance_class"] == "decreased_ligand_binding"
-    assert v82a["exact_class_agreement"] is True
-    assert v82a["traceability_consistent"] is True
-    assert v82a["calibration_status"] == "heuristic"
-    assert v82a["external_predictor_values"] == []
-    assert l90m["ran"] is True
+    assert v82a["relative_ki_fold_vs_wt"] == 3.3
+    assert v82a["absolute_ki"] is None
+    assert v82a["wt_pdb"] == "1SDT" and v82a["mutant_pdb"] == "1SDV"
+    l90m = by_id["HIV1PR-L90M-MK1"]
     assert l90m["verification_status"] == "partial"
-    assert l90m["predicted_resistance_class"] == "decreased_ligand_binding"
-    assert l90m["exact_class_agreement"] is None
-    assert l90m["negative_control_avoids_decreased_binding"] is False
-    for row in payload["cases"]:
-        if row["case_id"] in {v82a["case_id"], l90m["case_id"]}:
-            continue
-        assert row["ran"] is False
-        assert row["predicted_resistance_class"] is None
-        assert row["exact_class_agreement"] is None
-        assert row["insufficient_evidence"] is None
-    verified = payload["metrics_by_verification_status"]["verified"]
-    partial = payload["metrics_by_verification_status"]["partial"]
-    excluded = payload["metrics_by_verification_status"]["excluded"]
-    assert verified["exact_class_agreement"] == {"hits": 1, "total": 1, "rate": 1.0}
-    assert verified["completed_runs"] == 1
-    assert partial["negative_control_avoids_decreased_binding"] == {"hits": 0, "total": 1, "rate": 0.0}
-    assert partial["exact_class_agreement"] is None
-    assert excluded["completed_runs"] == 0
+    assert l90m["relative_ki_fold_vs_wt"] == 0.16
+    assert l90m["absolute_ki"] is None
+    assert l90m["literature_mechanism_class"] == "sensitization"
+    shen = by_id["HIV1PR-L90M-APV-SHEN2010"]
+    assert shen["verification_status"] == "verified"
+    assert shen["literature_mechanism_class"] == "catalytic_efficiency_change"
+    assert shen["relative_ki_fold_vs_wt"] == 1
+    assert shen["relative_kcat_km"] == 11.2
+    assert shen["mutant_pdb"] == "3NUO"
+    assert by_id["HIV1PR-I54M-APV-SHEN2010"]["mutant_pdb"] == "3NU6"
+    assert "1-99" in by_id["HIV1PR-I54M-APV-SHEN2010"]["notes"]
+    unpaired = by_id["EGFR-L858R-T790M-GEFITINIB-UNPAIRED"]
+    assert unpaired["run_mode"] == "single_structure"
+    assert unpaired["mutant_pdb"] is None
+    assert unpaired["wt_pdb"] == "2ITZ"
+    assert unpaired["expected_behavior"] == "insufficient_evidence"
+    assert unpaired["mutant_pdb"] not in {"2JIT", "2JIU"}
+    for case in dataset["cases"]:
+        assert _pmids(case).isdisjoint(KNOWN_BAD_PMIDS)
+        if "15066177" in _pmids(case):
+            assert case["absolute_ki"] is None
+
+
+def test_evaluation_reports_splits_separately_and_keeps_known_misses() -> None:
+    payload = evaluate_dataset(DEFAULT_DATASET)
+    assert payload["not_primary"] == ["ddg_rmse"]
+    metrics = payload["metrics_by_verification_status"]
+    assert metrics["pooled_across_verification_status"] is None
+    assert metrics["verified"]["exact_class_agreement"] == {"hits": 3, "total": 6, "rate": 0.5}
+    assert metrics["verified"]["negative_control_avoids_decreased_binding"] == {
+        "hits": 1,
+        "total": 1,
+        "rate": 1.0,
+    }
+    assert metrics["partial"]["exact_class_agreement"]["total"] == 7
+    assert metrics["partial"]["exact_class_agreement"]["hits"] == 2
+    assert metrics["verified"]["completed_runs"] == 7
+    assert metrics["partial"]["completed_runs"] == 13
+    by_id = {row["case_id"]: row for row in payload["cases"]}
+    assert by_id["HIV1PR-V82A-MK1"]["predicted_resistance_class"] == "decreased_ligand_binding"
+    assert by_id["HIV1PR-L90M-MK1"]["predicted_resistance_class"] == "decreased_ligand_binding"
+    assert by_id["HIV1PR-L90M-MK1"]["negative_control_avoids_decreased_binding"] is False
+    assert by_id["HIV1PR-L90M-APV-SHEN2010"]["predicted_resistance_class"] != "decreased_ligand_binding"
+    assert by_id["HIV1PR-L90M-APV-SHEN2010"]["negative_control_avoids_decreased_binding"] is True
+    unpaired = by_id["EGFR-L858R-T790M-GEFITINIB-UNPAIRED"]
+    assert unpaired["mutant_pdb"] is None
+    assert unpaired["predicted_resistance_class"] == "insufficient_evidence"
+    assert unpaired["unpaired_insufficient"] is True
     assert all(item["invoked"] is False for item in payload["external_predictors"])
     assert all(item["treated_as_psf_binding_free_energy"] is False for item in payload["external_predictors"])
     committed = json.loads(DEFAULT_RESULTS.read_text(encoding="utf-8"))
-    committed_classes = {row["case_id"]: row["predicted_resistance_class"] for row in committed["cases"]}
-    fresh_classes = {row["case_id"]: row["predicted_resistance_class"] for row in payload["cases"]}
-    assert fresh_classes == committed_classes
-
-
-def test_readme_points_at_the_dataset() -> None:
-    text = (ROOT / "benchmarks" / "mechanism_note" / "README.md").read_text(encoding="utf-8")
-    assert "psf evaluate-mechanisms" in text
-    assert "118" in text
-    assert "verified" in text and "partial" in text and "excluded" in text
+    fresh = {row["case_id"]: row["predicted_resistance_class"] for row in payload["cases"]}
+    stored = {row["case_id"]: row["predicted_resistance_class"] for row in committed["cases"]}
+    assert fresh == stored

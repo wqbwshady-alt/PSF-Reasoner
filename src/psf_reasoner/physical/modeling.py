@@ -82,7 +82,7 @@ class FoldXMutationModeler:
         import tempfile
         from pathlib import Path as P
 
-        parsed = self._parser.parse(reference_structure)
+        self._parser.parse(reference_structure)
         mutation_code = f"{mutation.wild_type}{mutation.residue_number}{mutation.mutant};"
 
         work_dir = P(tempfile.mkdtemp(prefix="foldx_"))
@@ -106,16 +106,12 @@ class FoldXMutationModeler:
             )
 
             if result.returncode != 0:
-                raise MutationModelingUnavailableError(
-                    f"FoldX BuildModel failed: {result.stderr[:200]}"
-                )
+                raise MutationModelingUnavailableError(f"FoldX BuildModel failed: {result.stderr[:200]}")
 
             # Find output PDB
             output_pdbs = list(work_dir.glob(f"{input_pdb.stem}_1.pdb"))
             if not output_pdbs:
-                raise MutationModelingUnavailableError(
-                    "FoldX did not produce output PDB"
-                )
+                raise MutationModelingUnavailableError("FoldX did not produce output PDB")
 
             output_path = self._output_dir / f"{input_pdb.stem}_{mutation.notation}_foldx.pdb"
             self._output_dir.mkdir(parents=True, exist_ok=True)
@@ -165,8 +161,7 @@ class FoldXMutationModeler:
                         "FoldX BuildModel performs local optimization only — "
                         "no global backbone relaxation or MD.",
                         "Accuracy depends on the FoldX energy function version.",
-                        "Generated model is a computational prediction, not an "
-                        "experimental structure.",
+                        "Generated model is a computational prediction, not an experimental structure.",
                     ),
                 ),
             )
@@ -335,6 +330,16 @@ def _mutate_residue_by_truncation(
         )
     if not atoms:
         raise MutationModelingUnavailableError(f"cannot construct target residue {target_name}")
+    source_names = set(observed_names)
+    if target_name == "ALA" and "CG1" in source_names and "CB" not in source_names:
+        source_names.add("CB")
+    missing_sidechain = (expected_target - {"N", "CA", "C", "O"}) - source_names
+    if missing_sidechain:
+        raise MutationModelingUnavailableError(
+            "target residue "
+            f"{target_name} cannot be formed by side-chain truncation; "
+            f"missing atoms: {', '.join(sorted(missing_sidechain))}"
+        )
     return ResidueRecord(
         identity=identity,
         one_letter_code=THREE_TO_ONE.get(target_name),

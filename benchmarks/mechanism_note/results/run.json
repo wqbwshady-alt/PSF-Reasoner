@@ -55,6 +55,9 @@
       "unresolved_ids": [],
       "calibration_status": "heuristic",
       "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "1SDT",
+      "mutant_pdb": "1SDV",
       "report_id": "report-231fd324da1e",
       "supporting_evidence": [
         {
@@ -102,7 +105,9 @@
           "unit": "directional_label",
           "direction": "increase"
         }
-      ]
+      ],
+      "classification_basis": "Computed or observed evidence supports weaker binding of the queried ligand. External predictor values, if cited, stay sandboxed and are not a PSF \u0394\u0394G. Supporting evidence: Nearest heavy-atom distance comparison (nearest_heavy_atom_distance_delta=0.315 angstrom, direction=increase, status=computed); Residue-ligand contact state comparison (contact_state_delta=-1 binary_contact_state, direction=decrease, status=computed); Typed hydrophobic-contact geometry comparison (typed_hydrophobic_contact_count_delta=-4 typed_atom_pairs, direction=decrease, status=computed); Lightweight local interaction-score comparison (local_interaction_score_delta=1 local_score_units, direction=increase, status=computed); HIV-1 protease V82A indinavir-site calibration label (qualitative_resistance_affinity_label=1 directional_label, direction=increase, status=observed).",
+      "unpaired_insufficient": null
     },
     {
       "case_id": "HIV1PR-L90M-MK1",
@@ -119,6 +124,9 @@
       "unresolved_ids": [],
       "calibration_status": "heuristic",
       "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "1SDT",
+      "mutant_pdb": "1SDU",
       "report_id": "report-8f458f668bfa",
       "supporting_evidence": [
         {
@@ -130,167 +138,872 @@
           "unit": "angstrom",
           "direction": "increase"
         }
-      ]
+      ],
+      "classification_basis": "Computed or observed evidence supports weaker binding of the queried ligand. External predictor values, if cited, stay sandboxed and are not a PSF \u0394\u0394G. Supporting evidence: Nearest heavy-atom distance comparison (nearest_heavy_atom_distance_delta=0.222 angstrom, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
       "case_id": "HIV1PR-V32I-APV-SHEN2010",
       "case_number": 3,
       "verification_status": "verified",
-      "literature_mechanism_class": "pending",
-      "ran": false,
-      "blank_reason": "Shen et al. 2010 amprenavir series. Same-paper paired structure versus 3NU3 is attested. Mutant PDB ID and Ki were not in the hand-checked fact list and are pending. Not run.",
-      "predicted_resistance_class": null,
-      "exact_class_agreement": null,
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": false,
       "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3NU3",
+      "mutant_pdb": "3NU4",
+      "report_id": "report-b37411887d03",
+      "supporting_evidence": [
+        {
+          "id": "evidence-c5130c6c993e",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": 9.826,
+          "unit": "angstrom_squared",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-aa2e46064d52",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 557.526,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-26520abad333",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "pocket_residue_count_delta",
+          "value": 1.0,
+          "unit": "residues",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=9.826 angstrom_squared, direction=increase, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=557.526 angstrom_cubed_proxy, direction=increase, status=computed); Operational ligand-pocket residue-count comparison (pocket_residue_count_delta=1 residues, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
       "case_id": "HIV1PR-I50V-APV-SHEN2010",
       "case_number": 4,
       "verification_status": "verified",
-      "literature_mechanism_class": "pending",
-      "ran": false,
-      "blank_reason": "Shen et al. 2010 amprenavir series. Same-paper paired structure versus 3NU3 is attested. Mutant PDB ID and Ki were not in the hand-checked fact list and are pending. Not run.",
-      "predicted_resistance_class": null,
-      "exact_class_agreement": null,
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "decreased_ligand_binding",
+      "exact_class_agreement": true,
       "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3NU3",
+      "mutant_pdb": "3NU5",
+      "report_id": "report-0d8e387f76d9",
+      "supporting_evidence": [
+        {
+          "id": "evidence-e7630aa99d89",
+          "status": "computed",
+          "evidence_type": "atomic_distance",
+          "measurement": "nearest_heavy_atom_distance_delta",
+          "value": 0.275,
+          "unit": "angstrom",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-073e3f54c059",
+          "status": "computed",
+          "evidence_type": "residue_contact",
+          "measurement": "contact_state_delta",
+          "value": -1.0,
+          "unit": "binary_contact_state",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-c1d1001435bf",
+          "status": "computed",
+          "evidence_type": "hydrophobic_contact",
+          "measurement": "typed_hydrophobic_contact_count_delta",
+          "value": -1.0,
+          "unit": "typed_atom_pairs",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-976fd720c1b3",
+          "status": "computed",
+          "evidence_type": "water_bridge",
+          "measurement": "water_bridge_count_delta",
+          "value": -1.0,
+          "unit": "bridging_waters",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-aa5e78481d4b",
+          "status": "computed",
+          "evidence_type": "energy_component",
+          "measurement": "local_interaction_score_delta",
+          "value": 0.6,
+          "unit": "local_score_units",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed evidence supports weaker binding of the queried ligand. External predictor values, if cited, stay sandboxed and are not a PSF \u0394\u0394G. Supporting evidence: Nearest heavy-atom distance comparison (nearest_heavy_atom_distance_delta=0.275 angstrom, direction=increase, status=computed); Residue-ligand contact state comparison (contact_state_delta=-1 binary_contact_state, direction=decrease, status=computed); Typed hydrophobic-contact geometry comparison (typed_hydrophobic_contact_count_delta=-1 typed_atom_pairs, direction=decrease, status=computed); Water-bridge geometry comparison (water_bridge_count_delta=-1 bridging_waters, direction=decrease, status=computed); Lightweight local interaction-score comparison (local_interaction_score_delta=0.6 local_score_units, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
       "case_id": "HIV1PR-I54M-APV-SHEN2010",
       "case_number": 5,
       "verification_status": "verified",
-      "literature_mechanism_class": "pending",
-      "ran": false,
-      "blank_reason": "Shen et al. 2010 amprenavir series. Same-paper paired structure versus 3NU3 is attested. Mutant PDB ID and Ki were not in the hand-checked fact list and are pending. Not run.",
-      "predicted_resistance_class": null,
-      "exact_class_agreement": null,
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": false,
       "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3NU3",
+      "mutant_pdb": "3NU6",
+      "report_id": "report-25d2c0ff067a",
+      "supporting_evidence": [
+        {
+          "id": "evidence-56b8150b1d2e",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": -8.572,
+          "unit": "angstrom_squared",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-19aa3209cfd9",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 243.325,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=-8.572 angstrom_squared, direction=decrease, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=243.325 angstrom_cubed_proxy, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
       "case_id": "HIV1PR-I54V-APV-SHEN2010",
       "case_number": 6,
       "verification_status": "verified",
-      "literature_mechanism_class": "pending",
-      "ran": false,
-      "blank_reason": "Shen et al. 2010 amprenavir series. Same-paper paired structure versus 3NU3 is attested. Mutant PDB ID and Ki were not in the hand-checked fact list and are pending. Not run.",
-      "predicted_resistance_class": null,
-      "exact_class_agreement": null,
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": false,
       "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3NU3",
+      "mutant_pdb": "3NUJ",
+      "report_id": "report-33cfba6144de",
+      "supporting_evidence": [
+        {
+          "id": "evidence-8c8a4ca30d75",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": -10.255,
+          "unit": "angstrom_squared",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-b54214016ad0",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 122.983,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-c8ee6961b40b",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "pocket_residue_count_delta",
+          "value": 1.0,
+          "unit": "residues",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=-10.255 angstrom_squared, direction=decrease, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=122.983 angstrom_cubed_proxy, direction=increase, status=computed); Operational ligand-pocket residue-count comparison (pocket_residue_count_delta=1 residues, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
       "case_id": "HIV1PR-I84V-APV-SHEN2010",
       "case_number": 7,
       "verification_status": "verified",
-      "literature_mechanism_class": "pending",
-      "ran": false,
-      "blank_reason": "Shen et al. 2010 amprenavir series. Same-paper paired structure versus 3NU3 is attested. Mutant PDB ID and Ki were not in the hand-checked fact list and are pending. Not run.",
-      "predicted_resistance_class": null,
-      "exact_class_agreement": null,
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "decreased_ligand_binding",
+      "exact_class_agreement": true,
       "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3NU3",
+      "mutant_pdb": "3NU9",
+      "report_id": "report-efb6a7d0fbce",
+      "supporting_evidence": [
+        {
+          "id": "evidence-fec5f8b34f0a",
+          "status": "computed",
+          "evidence_type": "atomic_distance",
+          "measurement": "nearest_heavy_atom_distance_delta",
+          "value": 0.306,
+          "unit": "angstrom",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-5582327ec0ea",
+          "status": "computed",
+          "evidence_type": "residue_contact",
+          "measurement": "contact_state_delta",
+          "value": -1.0,
+          "unit": "binary_contact_state",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-8c9a60a8cc31",
+          "status": "computed",
+          "evidence_type": "hydrophobic_contact",
+          "measurement": "typed_hydrophobic_contact_count_delta",
+          "value": -1.0,
+          "unit": "typed_atom_pairs",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-bf6cddec0d2b",
+          "status": "computed",
+          "evidence_type": "energy_component",
+          "measurement": "local_interaction_score_delta",
+          "value": 0.25,
+          "unit": "local_score_units",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed evidence supports weaker binding of the queried ligand. External predictor values, if cited, stay sandboxed and are not a PSF \u0394\u0394G. Supporting evidence: Nearest heavy-atom distance comparison (nearest_heavy_atom_distance_delta=0.306 angstrom, direction=increase, status=computed); Residue-ligand contact state comparison (contact_state_delta=-1 binary_contact_state, direction=decrease, status=computed); Typed hydrophobic-contact geometry comparison (typed_hydrophobic_contact_count_delta=-1 typed_atom_pairs, direction=decrease, status=computed); Lightweight local interaction-score comparison (local_interaction_score_delta=0.25 local_score_units, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
       "case_id": "HIV1PR-L90M-APV-SHEN2010",
       "case_number": 8,
       "verification_status": "verified",
       "literature_mechanism_class": "catalytic_efficiency_change",
-      "ran": false,
-      "blank_reason": "Shen et al. 2010 control. Literature class is a catalytic-efficiency change, not inhibitor-binding decrease. Mutant PDB ID and Ki are pending. Not run, so this class is not scored.",
-      "predicted_resistance_class": null,
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
       "exact_class_agreement": null,
-      "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "negative_control_avoids_decreased_binding": true,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3NU3",
+      "mutant_pdb": "3NUO",
+      "report_id": "report-d303c50881af",
+      "supporting_evidence": [
+        {
+          "id": "evidence-fd357aa675e2",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": -1.784,
+          "unit": "angstrom_squared",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-7b936e10e97e",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 653.108,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-937220ab04a6",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "pocket_residue_count_delta",
+          "value": 1.0,
+          "unit": "residues",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=-1.784 angstrom_squared, direction=decrease, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=653.108 angstrom_cubed_proxy, direction=increase, status=computed); Operational ligand-pocket residue-count comparison (pocket_residue_count_delta=1 residues, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
-      "case_id": "LIU2008-FLAP-SERIES",
-      "case_number": "9-14",
+      "case_id": "HIV1PR-G48V-DRV-LIU2008",
+      "case_number": 9,
       "verification_status": "partial",
-      "literature_mechanism_class": "pending",
-      "ran": false,
-      "blank_reason": "Liu et al. 2008 flap series, cases 9\u201314. Kept as one partial series record because individual mutations, ligands, and mutant PDB IDs were not in the hand-checked fact list. WT structures are from earlier depositions (2IEN and 3OXC, the latter replacing obsolete 2NMW), which is why the series stays partial. Not split into six invented rows and not run.",
-      "predicted_resistance_class": null,
-      "exact_class_agreement": null,
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": false,
       "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "2IEN",
+      "mutant_pdb": "3CYW",
+      "report_id": "report-02d55675fcbd",
+      "supporting_evidence": [
+        {
+          "id": "evidence-16609bbdc5bb",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": 113.307,
+          "unit": "angstrom_squared",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-4a286102a0cb",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 426.38,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-f03d25912bd4",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "pocket_residue_count_delta",
+          "value": -1.0,
+          "unit": "residues",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-8e8a0f96a52f",
+          "status": "computed",
+          "evidence_type": "residue_network",
+          "measurement": "mutation_site_network_degree_delta",
+          "value": 1.0,
+          "unit": "residue_contact_edges",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=113.307 angstrom_squared, direction=increase, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=426.38 angstrom_cubed_proxy, direction=increase, status=computed); Operational ligand-pocket residue-count comparison (pocket_residue_count_delta=-1 residues, direction=decrease, status=computed); Ligand-pocket residue-network comparison (mutation_site_network_degree_delta=1 residue_contact_edges, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
-      "case_id": "EGFR-L858R-YUN",
+      "case_id": "HIV1PR-I54V-DRV-LIU2008",
+      "case_number": 10,
+      "verification_status": "partial",
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": false,
+      "negative_control_avoids_decreased_binding": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
+      "unresolved_ids": [],
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "2IEN",
+      "mutant_pdb": "3D20",
+      "report_id": "report-56ee1582dc23",
+      "supporting_evidence": [
+        {
+          "id": "evidence-8c8a4ca30d75",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": -8.023,
+          "unit": "angstrom_squared",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-50012ff745b6",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": -293.361,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "decrease"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=-8.023 angstrom_squared, direction=decrease, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=-293.361 angstrom_cubed_proxy, direction=decrease, status=computed).",
+      "unpaired_insufficient": null
+    },
+    {
+      "case_id": "HIV1PR-I54M-DRV-LIU2008",
+      "case_number": 11,
+      "verification_status": "partial",
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": false,
+      "negative_control_avoids_decreased_binding": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
+      "unresolved_ids": [],
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "2IEN",
+      "mutant_pdb": "3D1Z",
+      "report_id": "report-fd6dc9e6fd1d",
+      "supporting_evidence": [
+        {
+          "id": "evidence-56b8150b1d2e",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": -19.843,
+          "unit": "angstrom_squared",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-2adea8e0fdfc",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 318.448,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-8eba019be3a0",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "pocket_residue_count_delta",
+          "value": 1.0,
+          "unit": "residues",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=-19.843 angstrom_squared, direction=decrease, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=318.448 angstrom_cubed_proxy, direction=increase, status=computed); Operational ligand-pocket residue-count comparison (pocket_residue_count_delta=1 residues, direction=increase, status=computed).",
+      "unpaired_insufficient": null
+    },
+    {
+      "case_id": "HIV1PR-I50V-SQV-LIU2008",
+      "case_number": 12,
+      "verification_status": "partial",
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "decreased_ligand_binding",
+      "exact_class_agreement": true,
+      "negative_control_avoids_decreased_binding": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
+      "unresolved_ids": [],
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3OXC",
+      "mutant_pdb": "3CYX",
+      "report_id": "report-2856ff618ad7",
+      "supporting_evidence": [
+        {
+          "id": "evidence-e7630aa99d89",
+          "status": "computed",
+          "evidence_type": "atomic_distance",
+          "measurement": "nearest_heavy_atom_distance_delta",
+          "value": 0.159,
+          "unit": "angstrom",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed evidence supports weaker binding of the queried ligand. External predictor values, if cited, stay sandboxed and are not a PSF \u0394\u0394G. Supporting evidence: Nearest heavy-atom distance comparison (nearest_heavy_atom_distance_delta=0.159 angstrom, direction=increase, status=computed).",
+      "unpaired_insufficient": null
+    },
+    {
+      "case_id": "HIV1PR-I54V-SQV-LIU2008",
+      "case_number": 13,
+      "verification_status": "partial",
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": false,
+      "negative_control_avoids_decreased_binding": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
+      "unresolved_ids": [],
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3OXC",
+      "mutant_pdb": "3D1Y",
+      "report_id": "report-b41f1a7a694d",
+      "supporting_evidence": [
+        {
+          "id": "evidence-8c8a4ca30d75",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": -28.005,
+          "unit": "angstrom_squared",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-a662df6c9221",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 290.86,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-5dca44e53b9b",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "pocket_residue_count_delta",
+          "value": 1.0,
+          "unit": "residues",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=-28.005 angstrom_squared, direction=decrease, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=290.86 angstrom_cubed_proxy, direction=increase, status=computed); Operational ligand-pocket residue-count comparison (pocket_residue_count_delta=1 residues, direction=increase, status=computed).",
+      "unpaired_insufficient": null
+    },
+    {
+      "case_id": "HIV1PR-I54M-SQV-LIU2008",
+      "case_number": 14,
+      "verification_status": "partial",
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": false,
+      "negative_control_avoids_decreased_binding": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
+      "unresolved_ids": [],
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "3OXC",
+      "mutant_pdb": "3D1X",
+      "report_id": "report-4e4b9bbe3c02",
+      "supporting_evidence": [
+        {
+          "id": "evidence-56b8150b1d2e",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": -14.125,
+          "unit": "angstrom_squared",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-f3cfa4624c3d",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 549.871,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-14f67933294d",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "pocket_residue_count_delta",
+          "value": 3.0,
+          "unit": "residues",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-2b2183e179b3",
+          "status": "computed",
+          "evidence_type": "residue_network",
+          "measurement": "mutation_site_network_degree_delta",
+          "value": 5.0,
+          "unit": "residue_contact_edges",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=-14.125 angstrom_squared, direction=decrease, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=549.871 angstrom_cubed_proxy, direction=increase, status=computed); Operational ligand-pocket residue-count comparison (pocket_residue_count_delta=3 residues, direction=increase, status=computed); Ligand-pocket residue-network comparison (mutation_site_network_degree_delta=5 residue_contact_edges, direction=increase, status=computed).",
+      "unpaired_insufficient": null
+    },
+    {
+      "case_id": "EGFR-L858R-GEFITINIB",
       "case_number": 15,
       "verification_status": "partial",
-      "literature_mechanism_class": "mixed_or_sensitization",
-      "ran": false,
-      "blank_reason": "Yun 2007/2008. L858R is mostly sensitization or mixed. Km/Kd values from 2007 and 2008 are not recorded and must not be mixed. No structure pair was named. Not run.",
-      "predicted_resistance_class": null,
+      "literature_mechanism_class": "sensitization",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "decreased_ligand_binding",
       "exact_class_agreement": null,
-      "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "negative_control_avoids_decreased_binding": false,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "2ITY",
+      "mutant_pdb": "2ITZ",
+      "report_id": "report-b7c8535bdcac",
+      "supporting_evidence": [
+        {
+          "id": "evidence-030cf2724a90",
+          "status": "computed",
+          "evidence_type": "atomic_distance",
+          "measurement": "nearest_heavy_atom_distance_delta",
+          "value": 0.174,
+          "unit": "angstrom",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed evidence supports weaker binding of the queried ligand. External predictor values, if cited, stay sandboxed and are not a PSF \u0394\u0394G. Supporting evidence: Nearest heavy-atom distance comparison (nearest_heavy_atom_distance_delta=0.174 angstrom, direction=increase, status=computed).",
+      "unpaired_insufficient": null
     },
     {
-      "case_id": "EGFR-G719S-YUN",
+      "case_id": "EGFR-G719S-GEFITINIB",
       "case_number": 16,
       "verification_status": "partial",
-      "literature_mechanism_class": "mixed_or_sensitization",
-      "ran": false,
-      "blank_reason": "Yun 2007/2008. G719S is mostly sensitization or mixed. Km/Kd values from 2007 and 2008 are not recorded and must not be mixed. No structure pair was named. Not run.",
-      "predicted_resistance_class": null,
+      "literature_mechanism_class": "mixed",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
       "exact_class_agreement": null,
       "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "2ITY",
+      "mutant_pdb": "2ITO",
+      "report_id": "report-3456f2cb9eae",
+      "supporting_evidence": [
+        {
+          "id": "evidence-02fb7f586148",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": 81.094,
+          "unit": "angstrom_squared",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-ba35a5baa844",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": -1215.884,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-03ab816b4bfa",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "pocket_residue_count_delta",
+          "value": -1.0,
+          "unit": "residues",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-9188da87b8c0",
+          "status": "computed",
+          "evidence_type": "residue_network",
+          "measurement": "mutation_site_network_degree_delta",
+          "value": -2.0,
+          "unit": "residue_contact_edges",
+          "direction": "decrease"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=81.094 angstrom_squared, direction=increase, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=-1215.88 angstrom_cubed_proxy, direction=decrease, status=computed); Operational ligand-pocket residue-count comparison (pocket_residue_count_delta=-1 residues, direction=decrease, status=computed); Ligand-pocket residue-network comparison (mutation_site_network_degree_delta=-2 residue_contact_edges, direction=decrease, status=computed).",
+      "unpaired_insufficient": null
     },
     {
-      "case_id": "EGFR-L858R-T790M-GEFITINIB",
+      "case_id": "EGFR-L858R-AEE788",
       "case_number": 17,
       "verification_status": "partial",
-      "literature_mechanism_class": "classic_resistance_unpaired",
-      "ran": false,
-      "blank_reason": "Classic resistance versus gefitinib. No paired ligand-bound crystal is in this set, so the case is not given a scored PSF class. 2007 and 2008 Km/Kd values are not recorded. Not run. Cases 18\u201320 were named only as part of this partial Yun group; their mutation identities were not in the hand-checked list and are not invented here.",
-      "predicted_resistance_class": null,
+      "literature_mechanism_class": "sensitization",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "decreased_ligand_binding",
+      "exact_class_agreement": null,
+      "negative_control_avoids_decreased_binding": false,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
+      "unresolved_ids": [],
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "2J6M",
+      "mutant_pdb": "2ITT",
+      "report_id": "report-3d469b47169a",
+      "supporting_evidence": [
+        {
+          "id": "evidence-030cf2724a90",
+          "status": "computed",
+          "evidence_type": "atomic_distance",
+          "measurement": "nearest_heavy_atom_distance_delta",
+          "value": 0.347,
+          "unit": "angstrom",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed evidence supports weaker binding of the queried ligand. External predictor values, if cited, stay sandboxed and are not a PSF \u0394\u0394G. Supporting evidence: Nearest heavy-atom distance comparison (nearest_heavy_atom_distance_delta=0.347 angstrom, direction=increase, status=computed).",
+      "unpaired_insufficient": null
+    },
+    {
+      "case_id": "EGFR-G719S-AEE788",
+      "case_number": 18,
+      "verification_status": "partial",
+      "literature_mechanism_class": "not_simple_binding_decrease",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "conformational_or_stability",
+      "exact_class_agreement": null,
+      "negative_control_avoids_decreased_binding": true,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
+      "unresolved_ids": [],
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "2J6M",
+      "mutant_pdb": "2ITP",
+      "report_id": "report-accc4fa5d422",
+      "supporting_evidence": [
+        {
+          "id": "evidence-02fb7f586148",
+          "status": "computed",
+          "evidence_type": "solvent_exposure",
+          "measurement": "residue_sasa_delta",
+          "value": 37.985,
+          "unit": "angstrom_squared",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-7d3b24db34d1",
+          "status": "computed",
+          "evidence_type": "pocket_geometry",
+          "measurement": "ligand_shell_bounding_box_volume_delta",
+          "value": 536.743,
+          "unit": "angstrom_cubed_proxy",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed geometry, exposure, or pocket-network evidence supports a conformational or stability change. Ligand-contact loss and a substrate comparison were not both established. Supporting evidence: Residue solvent-accessible surface area comparison (residue_sasa_delta=37.985 angstrom_squared, direction=increase, status=computed); Ligand-proximal shell geometry comparison (ligand_shell_bounding_box_volume_delta=536.743 angstrom_cubed_proxy, direction=increase, status=computed).",
+      "unpaired_insufficient": null
+    },
+    {
+      "case_id": "EGFR-T790M-AEE788",
+      "case_number": 19,
+      "verification_status": "partial",
+      "literature_mechanism_class": "decreased_ligand_binding",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "decreased_ligand_binding",
+      "exact_class_agreement": true,
+      "negative_control_avoids_decreased_binding": null,
+      "insufficient_evidence": false,
+      "traceability_consistent": true,
+      "unresolved_ids": [],
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "paired",
+      "wt_pdb": "2J6M",
+      "mutant_pdb": "2JIU",
+      "report_id": "report-e58aa0d27c79",
+      "supporting_evidence": [
+        {
+          "id": "evidence-9627a927dde5",
+          "status": "computed",
+          "evidence_type": "atomic_distance",
+          "measurement": "nearest_heavy_atom_distance_delta",
+          "value": 0.806,
+          "unit": "angstrom",
+          "direction": "increase"
+        },
+        {
+          "id": "evidence-556eef0d8cb5",
+          "status": "computed",
+          "evidence_type": "hydrophobic_contact",
+          "measurement": "typed_hydrophobic_contact_count_delta",
+          "value": -3.0,
+          "unit": "typed_atom_pairs",
+          "direction": "decrease"
+        },
+        {
+          "id": "evidence-b70843d7ebfb",
+          "status": "computed",
+          "evidence_type": "energy_component",
+          "measurement": "local_interaction_score_delta",
+          "value": 0.75,
+          "unit": "local_score_units",
+          "direction": "increase"
+        }
+      ],
+      "classification_basis": "Computed or observed evidence supports weaker binding of the queried ligand. External predictor values, if cited, stay sandboxed and are not a PSF \u0394\u0394G. Supporting evidence: Nearest heavy-atom distance comparison (nearest_heavy_atom_distance_delta=0.806 angstrom, direction=increase, status=computed); Typed hydrophobic-contact geometry comparison (typed_hydrophobic_contact_count_delta=-3 typed_atom_pairs, direction=decrease, status=computed); Lightweight local interaction-score comparison (local_interaction_score_delta=0.75 local_score_units, direction=increase, status=computed).",
+      "unpaired_insufficient": null
+    },
+    {
+      "case_id": "EGFR-L858R-T790M-GEFITINIB-UNPAIRED",
+      "case_number": 20,
+      "verification_status": "partial",
+      "literature_mechanism_class": "restored_atp_affinity",
+      "ran": true,
+      "blank_reason": null,
+      "predicted_resistance_class": "insufficient_evidence",
       "exact_class_agreement": null,
       "negative_control_avoids_decreased_binding": null,
-      "insufficient_evidence": null,
-      "traceability_consistent": null,
+      "insufficient_evidence": true,
+      "traceability_consistent": true,
       "unresolved_ids": [],
-      "calibration_status": null,
-      "external_predictor_values": []
+      "calibration_status": "heuristic",
+      "external_predictor_values": [],
+      "run_mode": "single_structure",
+      "wt_pdb": "2ITZ",
+      "mutant_pdb": null,
+      "report_id": "report-766095e45e82",
+      "supporting_evidence": [],
+      "classification_basis": "No computed or observed evidence supports decreased ligand binding, increased substrate binding, or a conformational/stability change. Inferred priors and required predictions were not used as support.",
+      "unpaired_insufficient": true
     },
     {
       "case_id": "EXCLUDED-ABL1-T315I",
@@ -306,7 +1019,10 @@
       "traceability_consistent": null,
       "unresolved_ids": [],
       "calibration_status": null,
-      "external_predictor_values": []
+      "external_predictor_values": [],
+      "run_mode": "not_run",
+      "wt_pdb": null,
+      "mutant_pdb": null
     },
     {
       "case_id": "EXCLUDED-HIV1PR-D30N-NFV",
@@ -322,49 +1038,66 @@
       "traceability_consistent": null,
       "unresolved_ids": [],
       "calibration_status": null,
-      "external_predictor_values": []
+      "external_predictor_values": [],
+      "run_mode": "not_run",
+      "wt_pdb": null,
+      "mutant_pdb": null
     }
   ],
   "metrics_by_verification_status": {
     "verified": {
       "records": 7,
-      "completed_runs": 1,
-      "left_blank": 6,
+      "completed_runs": 7,
+      "left_blank": 0,
       "exact_class_agreement": {
+        "hits": 3,
+        "total": 6,
+        "rate": 0.5
+      },
+      "negative_control_avoids_decreased_binding": {
         "hits": 1,
         "total": 1,
         "rate": 1.0
       },
-      "negative_control_avoids_decreased_binding": null,
       "insufficient_evidence_rate": {
         "hits": 0,
-        "total": 1,
+        "total": 7,
         "rate": 0.0
       },
+      "unpaired_insufficient_evidence": null,
       "traceability_rate": {
-        "hits": 1,
-        "total": 1,
+        "hits": 7,
+        "total": 7,
         "rate": 1.0
       }
     },
     "partial": {
-      "records": 5,
-      "completed_runs": 1,
-      "left_blank": 4,
-      "exact_class_agreement": null,
+      "records": 13,
+      "completed_runs": 13,
+      "left_blank": 0,
+      "exact_class_agreement": {
+        "hits": 2,
+        "total": 7,
+        "rate": 0.286
+      },
       "negative_control_avoids_decreased_binding": {
-        "hits": 0,
-        "total": 1,
-        "rate": 0.0
+        "hits": 1,
+        "total": 4,
+        "rate": 0.25
       },
       "insufficient_evidence_rate": {
-        "hits": 0,
-        "total": 1,
-        "rate": 0.0
+        "hits": 1,
+        "total": 13,
+        "rate": 0.077
       },
-      "traceability_rate": {
+      "unpaired_insufficient_evidence": {
         "hits": 1,
         "total": 1,
+        "rate": 1.0
+      },
+      "traceability_rate": {
+        "hits": 13,
+        "total": 13,
         "rate": 1.0
       }
     },
@@ -375,6 +1108,7 @@
       "exact_class_agreement": null,
       "negative_control_avoids_decreased_binding": null,
       "insufficient_evidence_rate": null,
+      "unpaired_insufficient_evidence": null,
       "traceability_rate": null
     },
     "pooled_across_verification_status": null

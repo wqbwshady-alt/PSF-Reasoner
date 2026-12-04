@@ -13,6 +13,7 @@ from pathlib import Path
 
 from psf_reasoner.bootstrap import create_default_service
 from psf_reasoner.physical.external_predictors import probe_external_predictors
+from psf_reasoner.physical.structure import StructureAnalysisError
 from psf_reasoner.schemas.function import FunctionType
 from psf_reasoner.schemas.inputs import (
     AnalysisRequest,
@@ -34,6 +35,7 @@ NEGATIVE_CONTROL_CLASSES = frozenset(
     {
         "sensitization",
         "catalytic_efficiency_change",
+        "not_simple_binding_decrease",
     }
 )
 VERIFICATION_STATUSES = frozenset({"verified", "partial", "excluded"})
@@ -93,10 +95,17 @@ def _validate_dataset(payload: dict) -> None:
         if case_id in seen:
             raise ValueError(f"duplicate case_id {case_id}")
         seen.add(case_id)
-        if case.get("absolute_ki") is not None:
-            raise ValueError(f"{case_id} stores an absolute Ki; the hand-checked note left it pending")
-        if case["runnable"] and (not case.get("mutation") or not case.get("mutant_pdb")):
+        pmids = {str(case.get("pmid") or "")}
+        pmids.update(str(item) for item in case.get("pmids") or [])
+        if "15066177" in pmids and case.get("absolute_ki") is not None:
+            raise ValueError(f"{case_id} fills an absolute Ki for PMID 15066177; that PDF was not opened")
+        mode = case.get("run_mode", "paired")
+        if case["runnable"] and mode == "paired" and (not case.get("mutation") or not case.get("mutant_pdb")):
             raise ValueError(f"{case_id} is marked runnable without a mutation and mutant structure")
+        if case["runnable"] and mode == "single_structure" and case.get("mutant_pdb"):
+            raise ValueError(f"{case_id} is an unpaired probe but names a mutant structure")
+        if case.get("mutant_pdb") in {"2JIT", "2JIU"} and case.get("ligand") == "IRE":
+            raise ValueError(f"{case_id} pairs gefitinib with 2JIT or 2JIU; that comparison is not allowed")
 
 
 def _evaluate_case(service, case: dict) -> dict:
@@ -115,6 +124,9 @@ def _evaluate_case(service, case: dict) -> dict:
         "unresolved_ids": [],
         "calibration_status": None,
         "external_predictor_values": [],
+        "run_mode": case.get("run_mode", "paired"),
+        "wt_pdb": case.get("wt_pdb"),
+        "mutant_pdb": case.get("mutant_pdb"),
     }
     if case["verification_status"] == "excluded":
         base["blank_reason"] = "excluded from the scored set"
@@ -122,22 +134,27 @@ def _evaluate_case(service, case: dict) -> dict:
     if not case["runnable"]:
         base["blank_reason"] = case["notes"]
         return base
-    wt = _resolve_structure(case["wt_pdb"])
-    mutant = _resolve_structure(case["mutant_pdb"])
-    if wt is None or mutant is None:
-        base["blank_reason"] = "Paired structure files are not in examples/data. No result was invented."
+    mode = case.get("run_mode", "paired")
+    wt = _resolve_structure(case.get("wt_pdb"))
+    mutant = _resolve_structure(case.get("mutant_pdb")) if mode == "paired" else None
+    if wt is None or (mode == "paired" and mutant is None):
+        base["blank_reason"] = "Required structure files are not in examples/data. No result was invented."
         return base
     phenotype = None
     if case.get("request_phenotype"):
         phenotype = PhenotypeSpec(name=case["request_phenotype"])
     request = AnalysisRequest(
         structure=StructureInput(path=str(wt)),
-        mutant_structure=StructureInput(path=str(mutant)),
+        mutant_structure=StructureInput(path=str(mutant)) if mutant is not None else None,
         ligand=LigandSpec(identifier=case["ligand"]),
         mutation=MutationSpec(notation=case["mutation"], chain=case.get("chain")),
         phenotype=phenotype,
     )
-    report = service.analyze(request)
+    try:
+        report = service.analyze(request)
+    except (StructureAnalysisError, ValueError) as error:
+        base["blank_reason"] = f"analysis failed: {error}"
+        return base
     predicted = _resistance_class(report)
     literature = case["literature_mechanism_class"]
     consistent, unresolved = _traceability(report)
@@ -165,9 +182,26 @@ def _evaluate_case(service, case: dict) -> dict:
             "calibration_status": report.calibration_status.value,
             "external_predictor_values": external_values,
             "supporting_evidence": _supporting_evidence(report, predicted),
+            "classification_basis": _classification_basis(report),
+            "unpaired_insufficient": (
+                predicted == "insufficient_evidence"
+                if case.get("expected_behavior") == "insufficient_evidence"
+                else None
+            ),
         }
     )
     return base
+
+
+def _classification_basis(report) -> str | None:
+    for hypothesis in report.functional_hypotheses:
+        if hypothesis.function_type is not FunctionType.DRUG_RESISTANCE:
+            continue
+        classification = hypothesis.resistance_classification
+        if classification is None:
+            return None
+        return classification.basis
+    return None
 
 
 def _resistance_class(report) -> str | None:
@@ -267,6 +301,8 @@ def _metrics_by_status(case_results: list[dict]) -> dict:
         negative_hits = sum(1 for row in negative_rows if row["negative_control_avoids_decreased_binding"])
         insufficient = sum(1 for row in completed if row["insufficient_evidence"])
         traceable = sum(1 for row in completed if row["traceability_consistent"])
+        unpaired_rows = [row for row in completed if row.get("unpaired_insufficient") is not None]
+        unpaired_hits = sum(1 for row in unpaired_rows if row["unpaired_insufficient"])
         grouped[status] = {
             "records": len(rows),
             "completed_runs": len(completed),
@@ -274,6 +310,7 @@ def _metrics_by_status(case_results: list[dict]) -> dict:
             "exact_class_agreement": _rate(exact_hits, len(exact_rows)),
             "negative_control_avoids_decreased_binding": _rate(negative_hits, len(negative_rows)),
             "insufficient_evidence_rate": _rate(insufficient, len(completed)),
+            "unpaired_insufficient_evidence": _rate(unpaired_hits, len(unpaired_rows)),
             "traceability_rate": _rate(traceable, len(completed)),
         }
     grouped["pooled_across_verification_status"] = None

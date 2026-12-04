@@ -1,122 +1,109 @@
-# PSF-Reasoner: evidence-gated mechanistic hypotheses for protein–ligand mutations
+# PSF-Reasoner: evidence-gated mechanism labels for protein–ligand mutations
 
 Zeng Bowen (曾博文)
 
-Affiliation is not recorded in this repository and is not invented here.
+Affiliation: Shandong University (山东大学). Department, email, and funding are left blank for the author to complete. None are invented here.
 
-This manuscript is a software and methods note. It has not been submitted.
+This is a methods and software note. It has not been submitted. It is not a claim that the program predicts binding affinity in general.
 
 ## Abstract
 
-Predicting how a protein mutation changes ligand binding is often reported as a binding free-energy difference. PSF-Reasoner does not make that prediction. It is a bidirectional reasoning program for protein–ligand complexes. In the forward direction a mutation is linked to computed or observed structural evidence, then to a structural mechanism, then to a functional hypothesis. In the reverse direction a phenotype is linked to candidate mechanisms and to the evidence those mechanisms still require. Claims carry stable identifiers and support or contradiction links. Evidence is marked observed, computed, inferred, or required. A numeric confidence remains on the report only as an uncalibrated heuristic.
+PSF-Reasoner links a protein mutation to structural evidence, a mechanism, and a functional hypothesis, and it can run the same chain in reverse from a phenotype. Evidence is marked observed, computed, inferred, or required. A resistance label is assigned only from computed or observed evidence, or left insufficient. Numeric confidence stays an uncalibrated heuristic. Local interaction scores and external predictor outputs are not binding free energies.
 
-This note describes that contract and a small hand-checked benchmark that does not reuse a withdrawn 118-case set. The primary evaluation is whether a resistance-mechanism class agrees with the literature class, how often the class is left as insufficient evidence, and whether claim links resolve. Two cases could be run on structures already in the repository. For HIV-1 protease V82A with indinavir (PDB 1SDT/1SDV), the literature class is decreased ligand binding and the program assigned that class. For L90M with indinavir (PDB 1SDT/1SDU), the same paper reports sensitization (relative Ki 0.16), and the program still assigned decreased ligand binding from a 0.222 Å increase in nearest heavy-atom distance. That disagreement is reported. Twelve other records were left blank because a paired mutant structure, a named mutation, or a first-hand table was missing. FoldX, Rosetta, PremPLI, and mCSM-lig were not installed and contributed no scores. Absolute Ki values were not filled in. PSF-Reasoner is not a calibrated affinity method.
+The scored set is a hand-checked collection of 20 cases plus two excluded records. It does not restore a withdrawn 118-case file. Verified and partial cases are scored separately. On seven verified runs, exact agreement with a decreased-ligand-binding label was 3/6. The L90M amprenavir control, whose relative Ki is 1 and whose class is a catalytic-efficiency change, was not labeled decreased ligand binding. On the partial split, exact agreement was 2/7. L90M with indinavir, a sensitization control (relative Ki 0.16), was still labeled decreased ligand binding because the nearest heavy-atom distance increased by 0.222 Å. An unpaired L858R/T790M gefitinib question, which has no double-mutant crystal, was labeled insufficient. FoldX, Rosetta, PremPLI, and mCSM-lig were not installed and contributed no scores. Absolute Ki values for the 2004 indinavir paper remain pending.
 
 ## Introduction
 
-A mutation at a drug-binding site can weaken inhibitor binding, strengthen binding of the endogenous ligand or substrate, or change conformation or stability. Those are different hypotheses. They call for different measurements. A single ΔΔG, even when it is accurate, does not say which hypothesis is in play, and a score computed from one crystal structure is not itself an experiment.
+A change in inhibitor affinity can come from weaker drug binding, stronger binding of the physiological ligand, or a conformational or stability change. Those hypotheses imply different measurements. A ΔΔG does not name which one is operating, and a score from one coordinate model is not an assay.
 
-PSF-Reasoner is a local, inspectable prototype for keeping that distinction explicit. The user supplies a reference structure, an optional mutant structure, a ligand identifier, a mutation, and an optional phenotype. The program returns a report whose claims point at the evidence that supports or contradicts them, plus the evidence that is still missing and a validation plan that says what observation would count for or against each hypothesis. The flagship example is HIV-1 protease V82A bound to the indinavir ligand MK1, using the public entries 1SDT and 1SDV.
+PSF-Reasoner keeps the distinction explicit. The user supplies a reference structure, an optional mutant structure, a ligand code, a mutation, and an optional phenotype. The report’s claims point at the evidence that supports or contradicts them. The flagship example is HIV-1 protease V82A with indinavir (PDB ligand MK1; 1SDT and 1SDV).
 
-The software is not offered as a replacement for FoldX, Rosetta, PremPLI, or mCSM-lig. Those methods estimate affinity changes. This note evaluates something narrower: whether the mechanism label the program is willing to assert matches a hand-checked literature label, whether it abstains when the evidence is insufficient, and whether the report’s links can be traced. The evaluation set is small on purpose. A previous 118-case “golden set” in this repository was withdrawn after an audit found wrong PMIDs and fabricated fillers (`docs/EVIDENCE-REVIEW.md`, 10 September 2026). Those cases are not restored here.
+This note asks a narrow question: when the literature class is one the program can state, does the stated class match, does the program abstain, and do the claim links resolve? The answer is tied to this set. A rate of 3/6 on the verified decreased-binding cases is not a general accuracy.
+
+A 118-case “golden set” previously shipped with the repository was withdrawn after an audit found wrong PMIDs and fabricated fillers (`docs/EVIDENCE-REVIEW.md`, 10 September 2026). Those rows are not used.
 
 ## Related work
 
-**Affinity predictors.** PremPLI estimates the effect of a missense mutation on protein–ligand affinity with a structure-based machine-learning model (Sun et al., 2021). mCSM-lig uses graph-based signatures of the wild-type complex for the same kind of quantitative task (Pires et al., 2016). FoldX is an empirical energy function and web server whose mutant-modelling and energy differences are widely used as ΔΔG-style scores (Schymkowitz et al., 2005). Rosetta’s all-atom energy function is used in the same neighborhood of macromolecular modelling (Alford et al., 2017). PSF-Reasoner can register these tools. In this study none of them was installed. The program records that fact and does not invent a number. If a result is supplied later, the schema forces it to remain an external, sandboxed value. It cannot be relabelled as a PSF binding free energy.
+PremPLI (Sun et al., 2021), mCSM-lig (Pires et al., 2016), FoldX (Schymkowitz et al., 2005), and Rosetta’s all-atom energy function (Alford et al., 2017) estimate physical or statistical energy changes. PSF-Reasoner registers them as external tools. In this run none was installed. A missing tool is skipped. A supplied result would remain that tool’s number, with `counts_as_psf_binding_free_energy` fixed to false.
 
-**Resistance mechanisms.** RESISTOR, in the OSPREY protein-design suite, separates mutations that weaken drug binding from mutations that strengthen endogenous-ligand binding, and it expects a structure of each complex (Guerin et al., 2022). PSF-Reasoner borrows that split as an evidence-gated label: decreased ligand binding, increased substrate or endogenous-ligand binding, a conformational or stability change, or insufficient evidence. It does not run K* or Pareto optimisation. Increased substrate binding is not assigned unless a substrate or endogenous-ligand comparison was actually supplied. This benchmark contains no verified substrate-bound pair, so that class is not scored.
+RESISTOR, in OSPREY, separates weaker drug binding from stronger endogenous-ligand binding and expects a structure of each complex (Guerin et al., 2022). The program uses that split as four labels: decreased ligand binding, increased substrate binding, conformational or stability change, and insufficient evidence. It does not run K* or Pareto optimisation. This set contains no verified substrate-bound pair, so increased substrate binding is not tested. “Mildly decreased” in the source papers is stored as decreased ligand binding together with the fold. No fifth class was added.
 
-**Direct and distal effects.** A static coordinate model is a weak basis for an indirect or conformational story. Cheng et al. (2026) discuss that limit in the setting of partner-dependent mutation judgments. RipplePLM organises a mutation description into the immediate contact neighborhood and more distal context (Lv et al., 2026). PSF-Reasoner uses those ideas only as report structure: a mechanism is tagged direct or distal, and an indirect tag inferred from a static structure carries a warning. The tag is not an accuracy claim.
+Cheng et al. (2026) and RipplePLM (Lv et al., 2026) separate contact-neighborhood effects from distal or indirect ones. The report tags mechanisms that way and warns when an indirect tag comes from a static structure. Those tags are not an endpoint of the table below.
 
-**A different “ProteinReasoner”.** Liu et al. (2025) describe a multimodal protein language model. One version of that preprint is titled ProteinReasoner; another is titled “Modality-chain reasoning enables multimodal protein modelling and design” (doi:10.1101/2025.07.21.665832). That system models sequence, evolutionary profile, and structure for design and fitness tasks. PSF-Reasoner does not. The shared word “reasoner” is a name collision, not a shared method.
+Liu et al. (bioRxiv, 2025, doi:10.1101/2025.07.21.665832) describe a multimodal protein language model. One title of that preprint is ProteinReasoner. That system is not this one. The shared word “reasoner” is a name collision.
 
 ## Methods
 
-### Report contract
+### What the program returns
 
-Physical evidence is produced by deterministic readers of the supplied PDB or mmCIF coordinates: distances, contacts, typed interactions, pocket-network summaries, and a local interaction score. The local score is a weighted count of typed contacts plus a short-range clash term. Its unit is `local_score_units`. A positive mutant-minus-wild-type delta means a less favorable local score. It is not a binding free energy. The evidence status is one of observed, computed, inferred, or required. Required items are predictions to test, not results.
+Coordinates are read from the supplied PDB or mmCIF file. The program computes distances, contacts, typed interactions, a ligand-shell geometry proxy, solvent-accessible surface area, and a local interaction score. The score’s unit is `local_score_units`. A positive mutant-minus-reference delta means a less favorable local score. It is not a kcal/mol free energy.
 
-Structural mechanisms and functional hypotheses are claims with identifiers. Each claim may list `supports` and `contradicts` identifiers. A reverse candidate also lists the evidence identifiers it expects. The baseline reasoner is a set of explicit rules. An optional language-model reasoner implements the same interfaces. This evaluation used the baseline. Numeric confidence values are still emitted for compatibility, and `calibration_status` is `heuristic`. The workbench now labels the high, middle, and low bins as uncalibrated heuristic bins rather than as strengths of proof. No probability is claimed. The gate that would be required before calling a score calibrated is not met.
+Claims have stable identifiers and `supports` or `contradicts` links. Reverse candidates also name the evidence they still need. This evaluation used the baseline rules, not a language model. `calibration_status` is `heuristic`. The workbench labels its high, middle, and low bins as uncalibrated.
 
-When the phenotype is drug resistance, or when the forward pass states a drug-resistance hypothesis, a resistance class is attached only if computed or observed evidence supports it. Inferred residue-property priors and required predictions do not qualify. The classes are decreased ligand binding, increased substrate binding, conformational or stability change, and insufficient evidence. Direct-contact mechanisms use the coordinate reader’s 4.0 Å heavy-atom cutoff. Network, allosteric, and conformational mechanisms are tagged distal or indirect, with a warning when the inference comes from a static structure. Drafted text that states a kcal/mol or ΔΔG figure not already present in the evidence is removed.
+A resistance class requires computed or observed evidence. An inferred side-chain-size prior does not qualify, and neither does a “required” prediction. Decreased ligand binding is used when a contact is lost, a nearest heavy-atom distance increases, a typed contact count falls, the local score becomes less favorable, or an observed directional label already in the repository says so. Conformational or stability change is used when geometry, exposure, or pocket-network evidence changes and that contact evidence does not. The rules were not retuned after these runs.
+
+Two implementation bugs were fixed because they blocked or fabricated a comparison, not because a threshold was failing a control. Chain mapping aborted when one structure had an extra protein chain, because the empty chain name violated the schema. One-sided chains are now recorded as an issue and are not mapped. The local modeler relabelled any residue after deleting atoms, including T790M, which cannot be made by truncation. It now refuses when target side-chain atoms are missing. V82A, a real truncation, still models. Case 2 was not altered by either fix.
 
 ### Benchmark
 
-The dataset is `benchmarks/mechanism_note/cases.json`. Each record has exactly one of three verification statuses: verified, partial, or excluded. The evaluation does not average across those statuses. Fields that the hand-checked note left open are JSON null. In particular, no absolute Ki, no assay buffer, and no mutant PDB identifier was added from a review or from memory.
+The file is `benchmarks/mechanism_note/cases.json`. Statuses are not mixed.
 
-The records are:
+Verified. Case 1: V82A / indinavir (MK1), 1SDT (1.30 Å) versus 1SDV (1.40 Å), PMID 15066177, relative Ki 3.3 (abstract). Absolute Ki and assay conditions are pending. Class: decreased ligand binding. Stabilisation background Q7K, L33I, L63I, C67A, C95A. Chain A is 1–99 and chain B is 101–199. The run scores chain A only. Cases 3–8: Shen et al. 2010, PMID 20695887 / PMC2975871, amprenavir (ligand 478), wild type 3NU3 (1.02 Å), wild-type Ki 0.15±0.04 nM. Assay, from Table I: the p2/NC substrate Abz-Thr-Ile-Nle-p-nitro-Phe-Gln-Arg-NH2, 100 mM MES, pH 5.6, 400 mM NaCl, 1 mM EDTA, 5% glycerol. Same background. Pairs: V32I, 3NU4 (1.20 Å), Ki 1.5±0.2 nM, relative Ki 10, relative kcat/Km 0.3; I50V, 3NU5 (1.29 Å), Ki 4.5±0.6 nM, relative Ki 30, relative kcat/Km 0.1; I54M, 3NU6 (1.16 Å), Ki 0.50±0.06 nM, relative Ki 3, relative kcat/Km 1.1, mild; I54V, 3NUJ (1.50 Å), Ki 0.41±0.05 nM, relative Ki 3, relative kcat/Km 0.5, mild; I84V, 3NU9 (1.85 Å), Ki 0.9±0.2 nM, relative Ki 6, relative kcat/Km 0.7; L90M, 3NUO (1.35 Å), Ki 0.16±0.01 nM, relative Ki 1, relative kcat/Km 11.2 on p2/NC and about 3-fold on MA/CA. Cases 3–7 are decreased ligand binding. Case 8 is a catalytic-efficiency control, not an inhibitor-binding decrease. In 3NU6, chain B is numbered 1–99 rather than 101–199. Chain A was scored. Chain B was not treated as a second case.
 
-1. Verified. HIV-1 protease V82A, ligand MK1 (indinavir), wild-type PDB 1SDT, mutant PDB 1SDV, PMID 15066177. Relative Ki 3.3-fold versus wild type. Literature class: decreased ligand binding. Absolute Ki and assay conditions are pending because the 2004 Wiley PDF could not be opened.
-2. Partial. L90M, indinavir, 1SDT versus 1SDU, same paper. Relative Ki 0.16, which is sensitization in that assay, not clinical resistance. Literature class: sensitization, which is outside the four PSF classes. Absolute Ki pending for the same reason.
-3–7. Verified as members of the Shen et al. (2010) amprenavir series (PMID 20695887, PMC2975871), with same-paper pairs against 3NU3: V32I, I50V, I54M, I54V, and I84V. Mutant PDB identifiers and Ki values were not in the hand-checked note. Literature mechanism class is pending. Not run.
-8. Verified, same series. L90M is a catalytic-efficiency change control, not an inhibitor-binding decrease. Mutant PDB identifier pending. Not run.
-9–14. Partial, stored as one series record rather than six invented mutation rows. Liu et al. (2008), PMID 18597780, PMC2754059. The hand-checked note says the wild-type structures are earlier depositions (2IEN, and 3OXC replacing obsolete 2NMW) and does not name the six mutations, ligands, or mutant entries. Not run.
-15–17. Partial EGFR records from Yun and colleagues (PMID 17349580, PMC1939942; PMID 18227510, PMC2538882). L858R and G719S are recorded as mostly sensitization or mixed. L858R/T790M versus gefitinib is recorded as classic resistance without a paired ligand-bound crystal. No Km or Kd is stored, so the 2007 and 2008 numbers are not mixed. Cases 18–20 were referred to only as part of that partial group. Their mutation names were not given and are not invented.
-Excluded. ABL1 T315I and HIV-1 protease D30N with nelfinavir. First-hand Ki/Kd tables were not opened, so no PMID, structure, or number is attached. They are not scored.
+Partial. Case 2: L90M / indinavir, 1SDT versus 1SDU (1.25 Å), same paper, relative Ki 0.16. That is sensitization in this assay, not clinical resistance. Absolute Ki is pending. Cases 9–14: Liu et al. 2008, PMID 18597780 / PMC2754059. Ki values are from that paper. Wild-type coordinates are earlier depositions, so the cases stay partial. Substrate and buffer match the amprenavir series. Darunavir (ligand 017), wild type 2IEN (1.30 Å), wild-type Ki 0.58±0.10 nM: G48V, 3CYW (1.40 Å), Ki 17±2 nM, relative Ki 29 (the table value, not the text’s ~30); I54V, 3D20 (1.05 Å), Ki 5±1 nM, relative Ki 8, relative kcat/Km 0.4; I54M, 3D1Z (1.30 Å), Ki 1.6±0.1 nM, relative Ki 3, relative kcat/Km 1.0. There is no G48V–saquinavir crystal in this set. Saquinavir (ligand ROC), wild type 3OXC (1.16 Å; replaces obsolete 2NMW), wild-type Ki 0.42±0.07 nM: I50V, 3CYX (1.20 Å), Ki 10±1 nM, relative Ki 24; I54V, 3D1Y (1.05 Å), Ki 6±1 nM, relative Ki 15; I54M, 3D1X (1.05 Å), Ki 2.2±0.3 nM, relative Ki 5. The same table’s I50V–darunavir Ki 18±1 nM (relative 31) has no structure pair here and was not run.
 
-No verified substrate-bound pair is in the set.
+Cases 15–19 are EGFR pairs from Yun and colleagues and stay partial because of resolution and, for case 19, a 2007 coordinate file used with a 2008 table. 2007 and 2008 Km or Kd values are never combined. 2007, PMID 17349580 / PMC1939942, Table 3: L858R / gefitinib (IRE), 2ITY (3.42 Å) versus 2ITZ (2.80 Å), Kd 53.5±1.8 nM versus 2.6±0.2 nM, sensitization; G719S / gefitinib, 2ITY versus 2ITO (3.25 Å), Kd 123.6±5.9 nM versus wild-type 53.5 nM, and Km(ATP) 94.7±1.8 versus 6.9±0.9 μM, mixed, with no single resistance class assigned in the benchmark; L858R / AEE788, 2J6M (3.10 Å) versus 2ITT (2.73 Å), Kd 10.9±3.3 nM versus 1.7±0.4 nM, sensitization, without the 2008 wild-type Kd; G719S / AEE788, 2J6M versus 2ITP (2.74 Å), Kd 11.3±1.5 nM versus 10.9±3.3 nM, essentially unchanged, Km(ATP) still elevated. The numeric Km for that ligand was not in the hand-checked note and is not filled in. 2008, PMID 18227510 / PMC2538882, Table 1: T790M / AEE788, 2J6M versus 2JIU (3.05 Å), Kd 5.3±0.3 nM versus 27.6±0.7 nM, decreased AEE788 binding. The same table’s gefitinib Kd is tighter for T790M (4.6±0.1 versus 35.3±0.4 nM). There is no T790M–gefitinib crystal, and gefitinib is not described here as sterically blocked.
 
-### Evaluation protocol
+Case 20 is partial and is not a paired-structure run. The comparison is L858R/T790M versus L858R for gefitinib, not versus wild type. No ligand-bound crystal of the double mutant is used. 2ITZ (L858R with gefitinib) is the reference. It is not paired with 2JIT or 2JIU. 2008 Table 1: gefitinib Kd 2.4±0.1 nM for L858R versus 10.9±0.6 nM for the double mutant. Table 2 Km(ATP) is recorded as written, 148±4 μM versus 8.4±0.3 μM, without reassigning which value belongs to which protein. The 2007 L858R Km(ATP) of 31.5 μM is not used. The literature mechanism is restored ATP affinity, not steric block. The probe asks whether a single reference structure is enough for a drug-complex class. Automatic mutant modelling is the ordinary product path, but after the truncation fix it does not build T790M.
 
-The command `psf evaluate-mechanisms` loads the dataset and calls the same analysis service as the command-line and HTTP interfaces. A case runs only when it is marked runnable and both coordinate files are present under `examples/data/`. Otherwise the result fields stay null and a reason is stored. This run executed two cases: V82A on `examples/data/1sdt.cif` and `1sdv.cif`, and L90M on `1sdt.cif` and `1sdu.cif`. Chain A was used, which is the chain of the existing V82A example. The second protomer in the dimer was not scored separately. V82A was requested with the phenotype `drug_resistance`. L90M was not, because the literature phenotype for that assay is sensitization rather than resistance. The baseline still emits a drug-resistance hypothesis on a forward run. That hypothesis’s class is what the negative-control check reads.
+Excluded. ABL1 T315I and HIV-1 protease D30N with nelfinavir. First-hand tables were not opened. No PMID or Ki is stored. They are not scored.
 
-Three primary summaries are computed inside each verification status:
+### Protocol
 
-- Exact class agreement. Defined only when the literature class is one of the four PSF classes and the case ran. It is true when the predicted class equals that label.
-- Insufficient-evidence rate. Among completed runs in that status, the fraction whose predicted class is `insufficient_evidence`.
-- Traceability. A completed report is consistent when every `supports`, `contradicts`, and `expected_evidence` identifier refers to a claim in the same report.
+`psf evaluate-mechanisms` calls the same analysis service as the command line. A paired case runs only when both files are under `examples/data/`. Chain A is requested. Results are written to `benchmarks/mechanism_note/results/run.json`. This manuscript uses that file.
 
-A fourth, separate check is used when the literature class is sensitization or a catalytic-efficiency change. Those labels are not PSF classes, so they are not entered in the exact-agreement denominator. The check asks only whether the run avoided asserting decreased ligand binding. Calling an insufficient class a success on that check would mean “did not assert decreased binding,” not “recognized sensitization.” In this run the L90M hypothesis was not insufficient, so that ambiguity does not apply.
-
-ΔΔG root-mean-square error is not computed. External tools are probed once per evaluation. A missing binary is a skip, not a zero and not a PSF energy.
+Exact agreement is the fraction of completed runs, inside one verification status, whose literature class is one of the four program classes and whose predicted class matches. Decreased-binding cases are the denominator. Catalytic-efficiency, sensitization, and “not a simple binding decrease” are a separate negative control: success means the program did not say decreased ligand binding. That is not recognition of catalysis or of sensitization. The mixed gefitinib/G719S case is in neither denominator. Case 20 is scored only as an unpaired insufficient-evidence probe. Verified and partial rates are not added together. ΔΔG RMSE is not computed.
 
 ## Results
 
-The numbers below are taken from `benchmarks/mechanism_note/results/run.json`, produced by `psf evaluate-mechanisms` in this repository. No other case was given a prediction.
+All 20 analysis cases ran. Both excluded records stayed blank. No external tool ran.
 
-**Table 1. Completed runs.**
+**Verified split.** Exact agreement on decreased ligand binding: 3/6. The matches are V82A (contact lost, nearest distance +0.315 Å, hydrophobic contacts −4, local score +1.0), I50V/amprenavir (contact lost, nearest distance +0.275 Å), and I84V/amprenavir (contact lost, nearest distance +0.306 Å). V32I, I54M, and I54V were labeled conformational or stability change. Their supporting evidence was surface area and ligand-shell volume, not a lost contact. The program did not abstain: the insufficient-evidence rate on the seven verified runs is 0/7. Traceability was 7/7.
 
-| Case | Status | Literature class | Predicted class | What supported the prediction |
-| --- | --- | --- | --- | --- |
-| V82A / MK1, 1SDT vs 1SDV | verified | decreased ligand binding | decreased ligand binding | Computed nearest-distance delta +0.315 Å (increase), contact-state delta −1 (contact lost), hydrophobic-contact count delta −4, local interaction-score delta +1.0 `local_score_units`, and the observed directional label tied to PMID 15066177. The local score is not a free energy. The directional label’s stored value is 1.0, a direction flag, not the 3.3-fold Ki. |
-| L90M / MK1, 1SDT vs 1SDU | partial | sensitization (relative Ki 0.16) | decreased ligand binding | Computed nearest-distance delta +0.222 Å (increase) only. |
+Case 8, the verified L90M amprenavir control, was labeled conformational or stability change (surface area and shell volume), not decreased ligand binding. The negative control is 1/1. The mutation name L90M was not itself the label. The program also has no catalytic-efficiency class, so the pass only means it did not claim weaker inhibitor binding. Relative Ki is 1 and relative kcat/Km on p2/NC is 11.2.
 
-Exact class agreement on verified cases: 1/1. The denominator is one case, V82A. That rate is a check that the flagship example receives the class the literature record supports. It is not an estimate of accuracy on other proteins or other mutations.
+**Partial split, reported separately.** Exact agreement: 2/7. The matches are I50V/saquinavir (nearest distance +0.159 Å) and T790M/AEE788 (nearest distance +0.806 Å and three fewer hydrophobic contacts). G48V, both I54V pairs, and both I54M pairs were labeled conformational or stability change. This 2/7 is not part of the verified 3/6.
 
-Insufficient-evidence rate: 0/1 on the verified run and 0/1 on the partial run. The program did not abstain on either completed case.
+The sensitization and non-decrease controls were 1/4. G719S/AEE788 avoided decreased ligand binding. The three failures were L90M/indinavir, L858R/gefitinib, and L858R/AEE788. Each failure is a nearest-distance increase treated as weaker binding: +0.222 Å, +0.174 Å, and +0.347 Å. For L90M/indinavir the assay relative Ki is 0.16, which is tighter binding. The 2004 abstract describes an added interaction near Met90. The rule does not look for that new contact. A larger nearest distance is enough, and the class stays decreased ligand binding. The threshold was not changed to hide this.
 
-Traceability: 1/1 verified and 1/1 partial. Both reports’ support, contradiction, and expected-evidence links resolved inside the report.
+G719S/gefitinib is the mixed case. The program said conformational or stability change. The benchmark does not score that sentence against a single resistance class. Both literature facts stand: inhibitor Kd 123.6±5.9 nM versus wild-type 53.5 nM, and Km(ATP) 94.7±1.8 versus 6.9±0.9 μM.
 
-Negative control, partial status only: 0/1. L90M was labeled decreased ligand binding. The literature class for that assay is sensitization, a relative Ki of 0.16, which is a decrease in Ki rather than weaker binding. The failure is specific. The taxonomy has no sensitization class, and a computed increase in nearest heavy-atom distance is treated as evidence of weaker ligand binding. One distance change was sufficient for the class. The result does not say that 1SDU is the wrong entry. It says the rule fired on a geometric increase and did not consult the assay direction, which is appropriate only because the assay number is a benchmark label and not an input the reasoner is supposed to rediscover. The disagreement stands.
+Case 20, with no double-mutant gefitinib crystal and no truncation model, was insufficient evidence. The unpaired probe is 1/1. That single abstention is also why the partial insufficient-evidence rate is 1/13. Traceability on the partial runs was 13/13.
 
-Verified records left blank: the six Shen et al. (2010) rows (cases 3–8), including the catalytic-efficiency control. Partial records left blank: the Liu et al. (2008) series and the three EGFR records. Excluded records: ABL1 T315I and D30N–nelfinavir, both unrun. Blank fields are null in the results file. They are not zeros.
-
-External contrast: FoldX, Rosetta, PremPLI, and mCSM-lig were each reported not installed and not invoked. No affinity number from those tools appears in the results. No ΔΔG RMSE is reported.
-
-`calibration_status` on both completed reports is `heuristic`.
+FoldX, Rosetta, PremPLI, and mCSM-lig were not installed. No affinity number from them is in the results file. Every completed report has `calibration_status` heuristic.
 
 ## Limitations
 
-The verified exact-agreement denominator is a single mutation. A pass on V82A does not transfer to the Shen series, to EGFR, or to L90M. The L90M result is a documented miss relative to the sensitization label.
+The verified decreased-binding denominator is six mutations of one enzyme with one assay series plus the indinavir flagship. Three of the six were called conformational instead. That is the result. It is not an accuracy to quote without the denominator, and it is not improved by pooling the partial 2/7.
 
-Absolute Ki values and assay conditions for PMID 15066177 remain pending. The relative folds 3.3 and 0.16 are the values the hand-checked note allows. They were not replaced with numbers from secondary reviews.
+L90M/indinavir remains a miss. A 0.222 Å increase in nearest distance disagreed with a tighter Ki. The rule is coarse, and it was left coarse.
 
-Mutant PDB identifiers for the Shen amprenavir pairs were not in the note, so those verified cases were not run even though 3NU3 is present locally. Inventing the mutant entries would have mixed an unverified structure assignment into a verified literature fact. The Liu series was not expanded into six mutations for the same reason. EGFR Km and Kd values from 2007 and from 2008 were not copied into one table.
+Absolute Ki and the assay conditions for PMID 15066177 are still pending. The relative folds 3.3 and 0.16 are the values the note allows.
 
-There is no substrate-bound complex in the scored set, so increased substrate binding was neither supported nor tested. Indirect and distal tags were not a scored endpoint of this benchmark. Confidence bins are uncalibrated. The local interaction score is not a binding free energy, and neither is an external predictor output when one is later attached.
+Case 8 was not identified as a catalytic-efficiency change. The label set has no such class. Increased substrate binding was not tested. Mild folds of 3 were scored as the same class as a fold of 30. EGFR cases are partial because of resolution and, for T790M/AEE788, a 2007 wild-type coordinate file beside a 2008 Kd. Case 20’s Km pair is stored in the order written and was not interpreted further.
 
-The baseline rules can assign decreased ligand binding from a single computed distance increase. The L90M case shows the cost of that rule. Changing the rule would be a new scientific claim and was not done in order to improve the table.
+Confidence is uncalibrated. The local score is not a binding free energy.
 
 ## Availability
 
-Source code, the dataset, the results file, and this manuscript are in the PSF-Reasoner repository: https://github.com/wqbwshady-alt/PSF-Reasoner
+Code, structures, the dataset, the results file, and this manuscript are in https://github.com/wqbwshady-alt/PSF-Reasoner on branch `cursor/psf-mechanism-taxonomy-dcf3` (pull request 6).
 
-- Dataset and status rules: `benchmarks/mechanism_note/`
-- Results of the run reported above: `benchmarks/mechanism_note/results/run.json`
-- Evaluation command: `psf evaluate-mechanisms`
-- This manuscript: `paper/manuscript.md`
+- Dataset: `benchmarks/mechanism_note/cases.json`
+- Results reported here: `benchmarks/mechanism_note/results/run.json`
+- Command: `psf evaluate-mechanisms`
+- Manuscript: `paper/manuscript.md`
 
-The package is released under the MIT license stated in the repository. No new clinical or biochemical measurement was generated for this note.
+The package states an MIT license. No new biochemical measurement was made for this note. Department, email, and funding at Shandong University are not filled in.
 
 ## References
 
@@ -136,4 +123,4 @@ Schymkowitz J, Borg J, Stricher F, Nys R, Rousseau F, Serrano L. The FoldX web s
 
 Sun T, Chen Y, Wen Y, Zhu Z, Li M. PremPLI: a machine learning model for predicting the effects of missense mutations on protein-ligand interactions. *Commun Biol.* 2021;4:1311. doi:10.1038/s42003-021-02826-3
 
-The V82A and L90M relative Ki values used as labels are those named in the hand-checked benchmark note for PMID 15066177 (Mahalingam et al., *Eur J Biochem.* 2004;271:1516–1524). Absolute Ki values from that paper were not opened and are not cited as numbers here. Shen et al. 2010, Liu et al. 2008, and Yun et al. 2007/2008 are cited in the benchmark by the PMIDs and PMC identifiers recorded in `cases.json`; this manuscript does not add measurements from those papers beyond that record.
+Relative Ki values for PMID 15066177 are the abstract folds named in the hand-checked note (Mahalingam et al., *Eur J Biochem.* 2004;271:1516–1524). Absolute Ki values from that paper were not opened. Shen et al. 2010, Liu et al. 2008, and Yun et al. 2007 and 2008 are cited by the PMIDs in `cases.json`. This note does not add measurements beyond that file.

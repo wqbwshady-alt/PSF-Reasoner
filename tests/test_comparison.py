@@ -108,6 +108,18 @@ def test_unconfigured_mutation_modeler_never_fabricates_a_structure(
         )
 
 
+def test_local_modeler_refuses_a_non_truncation_mutation() -> None:
+    structure = Path("examples/data/2itz.cif")
+    if not structure.is_file():
+        structure = Path("examples/data/2ITZ.cif")
+    with pytest.raises(MutationModelingUnavailableError, match="truncation"):
+        LocalSideChainMutationModeler().build(
+            StructureInput(path=str(structure)),
+            MutationSpec(notation="T790M", chain="A"),
+            LigandSpec(identifier="IRE"),
+        )
+
+
 def test_local_side_chain_modeler_builds_v82a_model(
     paired_request: AnalysisRequest,
 ) -> None:
