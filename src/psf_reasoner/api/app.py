@@ -1,14 +1,36 @@
-"""FastAPI delivery adapter and local analysis workbench."""
+"""FastAPI delivery adapter and analysis workbench.
 
+Local mode (the default when no demo token is configured) still accepts
+host filesystem paths so the CLI and examples keep working. Public mode
+accepts only uploaded files and bundled fixture ids. When ``PSF_ACCESS_TOKEN``
+is set, every route except ``GET /health`` requires that shared token.
+"""
+
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile, status
+from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
+from psf_reasoner.api.access import (
+    COOKIE_NAME,
+    DEMO_CAVEAT,
+    WorkbenchSettings,
+    cookie_secure_enabled,
+    install_workbench_guards,
+    public_error_detail,
+    redact_payload,
+    resolve_settings,
+)
 from psf_reasoner.api.exports import report_to_csv, report_to_json, report_to_pymol
+from psf_reasoner.api.fixtures import (
+    default_fixtures_dir,
+    demo_fixture_index,
+    resolve_demo_fixtures,
+)
 from psf_reasoner.application.ports import ReportLookupError, StructureInputError
 from psf_reasoner.application.runner import AnalysisRunnerProtocol
 from psf_reasoner.bootstrap import create_default_runner
@@ -25,68 +47,91 @@ from psf_reasoner.schemas.report import PSFReport
 
 STATIC_DIR = Path(__file__).parent / "static"
 UPLOAD_DIR = Path.cwd() / ".psf_uploads"
-EXAMPLES_DIR = Path(__file__).parents[3] / "examples" / "data"
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 SUPPORTED_STRUCTURE_SUFFIXES = frozenset({".cif", ".mmcif", ".pdb"})
 
-# Combined V3 analysis payloads, keyed by report_id.  Same lifecycle as the
-# in-memory report repository (process-local workbench storage).
+# Combined V3 analysis payloads, keyed by report_id. Process-local storage
+# shared by every caller of this process (including everyone who holds the
+# demo token). Lost on restart.
 _V3_RESULTS: dict[str, dict] = {}
 
+_PUBLIC_PATH_DETAIL = (
+    "Public demo mode does not accept server filesystem paths. "
+    "Upload a structure or pass upload_id or fixture_id."
+)
 
-def _resolve_structure_input(si: StructureInput, upload_dir: Path) -> StructureInput:
-    """Validate and resolve a ``StructureInput`` for API use.
 
-    API endpoints must NOT accept raw filesystem paths.  Callers must either
-    upload a file (multipart) and reference it by ``upload_id``, or use the
-    upload-ID returned by a prior upload.
+def _resolve_structure_input(
+    structure_input: StructureInput,
+    upload_dir: Path,
+    fixtures: dict[str, Path],
+    *,
+    public: bool,
+) -> StructureInput:
+    """Resolve a structure for an HTTP request.
 
-    Returns a new ``StructureInput`` whose ``path`` is resolved from the
-    upload store.  Raises ``HTTPException`` (400) if a raw filesystem path
-    is provided without an upload ID.
+    ``upload_id`` wins, then ``fixture_id``. A raw ``path`` is accepted only
+    in local mode, and only when it points at a file that exists. Public mode
+    refuses host paths even when the file is inside the upload directory.
     """
-    if si.upload_id:
+    if structure_input.upload_id:
         try:
-            resolved = resolve_upload(si.upload_id, upload_dir)
+            resolved = resolve_upload(structure_input.upload_id, upload_dir)
         except FileNotFoundError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"upload_id not found: {si.upload_id}",
+                detail="upload_id not found",
             ) from exc
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
+                detail="invalid upload_id",
             ) from exc
         return StructureInput(
             path=str(resolved),
-            upload_id=si.upload_id,
-            format=si.format,
-            model_index=si.model_index,
+            upload_id=structure_input.upload_id,
+            fixture_id=structure_input.fixture_id,
+            format=structure_input.format,
+            model_index=structure_input.model_index,
         )
 
-    # No upload_id — path must be set (enforced by schema validator).
-    # Accept paths inside the upload store or any local file that exists
-    # (the API is a local workbench, not a public service).
-    if si.path is None:
+    if structure_input.fixture_id:
+        resolved = fixtures.get(structure_input.fixture_id)
+        if resolved is None:
+            if structure_input.fixture_id not in demo_fixture_index():
+                detail = "unknown fixture_id"
+            else:
+                detail = "fixture is not available on this server"
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+        return StructureInput(
+            path=str(resolved),
+            fixture_id=structure_input.fixture_id,
+            format=structure_input.format,
+            model_index=structure_input.model_index,
+        )
+
+    if public:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="structure must provide either upload_id or path",
+            detail=_PUBLIC_PATH_DETAIL,
         )
-    resolved = Path(si.path).resolve()
+
+    if structure_input.path is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="structure must provide upload_id, fixture_id, or path",
+        )
+    resolved = Path(structure_input.path).resolve()
     upload_root = upload_dir.resolve()
-    if str(resolved).startswith(str(upload_root) + "/") or resolved == upload_root:
-        return si
-    # Accept any local file that exists (for CLI/example parity)
-    if resolved.is_file():
-        return si
+    inside_uploads = str(resolved).startswith(str(upload_root) + "/") or resolved == upload_root
+    if inside_uploads or resolved.is_file():
+        return structure_input
 
     raise HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
         detail=(
-            "Structure file not found. "
-            "Upload the file via multipart form first, then "
-            "reference it by upload_id, or provide a valid local path."
+            "Structure file not found. Upload the file via multipart form "
+            "first, then reference it by upload_id, or provide a valid local path."
         ),
     )
 
@@ -94,12 +139,16 @@ def _resolve_structure_input(si: StructureInput, upload_dir: Path) -> StructureI
 def _resolve_request(
     request: AnalysisRequest,
     upload_dir: Path,
+    fixtures: dict[str, Path],
+    *,
+    public: bool,
 ) -> AnalysisRequest:
-    """Resolve all ``StructureInput`` fields in *request* through the upload store."""
+    """Resolve every structure field without accepting public host paths."""
+    mutant = request.mutant_structure
     return AnalysisRequest(
-        structure=_resolve_structure_input(request.structure, upload_dir),
-        mutant_structure=_resolve_structure_input(request.mutant_structure, upload_dir)
-        if request.mutant_structure
+        structure=_resolve_structure_input(request.structure, upload_dir, fixtures, public=public),
+        mutant_structure=_resolve_structure_input(mutant, upload_dir, fixtures, public=public)
+        if mutant
         else None,
         ligand=request.ligand,
         mutation=request.mutation,
@@ -111,19 +160,94 @@ def _resolve_request(
 def create_app(
     runner: AnalysisRunnerProtocol | None = None,
     upload_dir: Path | None = None,
+    *,
+    access_token: str | None = None,
+    mode: str | None = None,
+    rate_limit_per_minute: int | None = None,
+    fixtures_dir: Path | None = None,
 ) -> FastAPI:
+    """Build the workbench API.
+
+    Explicit arguments override environment variables. The container image
+    sets ``PSF_REQUIRE_ACCESS_TOKEN=1``, so importing this app without a
+    token fails closed even if the entrypoint is bypassed.
+    """
+    settings = resolve_settings(
+        access_token=access_token,
+        mode=mode,
+        rate_limit_per_minute=rate_limit_per_minute,
+    )
     active_runner = runner or create_default_runner()
     _upload_dir = upload_dir or UPLOAD_DIR
     _upload_dir.mkdir(parents=True, exist_ok=True)
+    _fixtures_dir = fixtures_dir if fixtures_dir is not None else default_fixtures_dir()
+    _fixtures = resolve_demo_fixtures(_fixtures_dir)
+    secure_cookie = cookie_secure_enabled()
+
     api = FastAPI(
         title="PSF-Reasoner API",
         version="0.1.0",
-        description="Bidirectional physical-structural-functional reasoning.",
+        description="Bidirectional physical-structural-functional reasoning. " + DEMO_CAVEAT,
     )
+    install_workbench_guards(api, settings)
+
+    def present_report(report: PSFReport) -> PSFReport:
+        if not settings.public:
+            return report
+        redacted = redact_payload(report.model_dump(mode="json"), _upload_dir, _fixtures)
+        return PSFReport.model_validate(redacted)
+
+    def present_payload(payload: dict) -> dict:
+        if not settings.public:
+            return payload
+        redacted = redact_payload(payload, _upload_dir, _fixtures)
+        if not isinstance(redacted, dict):
+            raise HTTPException(status_code=500, detail="internal error")
+        return redacted
+
+    def resolve(request: AnalysisRequest) -> AnalysisRequest:
+        return _resolve_request(request, _upload_dir, _fixtures, public=settings.public)
 
     @api.get("/health")
-    def health() -> dict[str, str]:
+    def health() -> dict[str, str | bool | int]:
+        return {
+            "status": "ok",
+            "mode": settings.mode,
+            "auth_required": settings.auth_required,
+            "rate_limit_per_minute": settings.rate_limit_per_minute,
+        }
+
+    @api.post("/access/session")
+    def open_session(response: Response) -> dict[str, str]:
+        """Store a validated demo token in an HttpOnly cookie for the browser."""
+        if not settings.auth_required:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
+        response.set_cookie(
+            COOKIE_NAME,
+            settings.access_token,
+            max_age=12 * 60 * 60,
+            httponly=True,
+            samesite="strict",
+            secure=secure_cookie,
+            path="/",
+        )
         return {"status": "ok"}
+
+    @api.get("/fixtures")
+    def list_fixtures() -> dict:
+        """List bundled demo structures by id. Server paths are not included."""
+        catalog = demo_fixture_index()
+        items = []
+        for fixture_id in sorted(_fixtures):
+            spec = catalog[fixture_id]
+            items.append(
+                {
+                    "fixture_id": fixture_id,
+                    "format": spec.format,
+                    "description": spec.description,
+                }
+            )
+        return {"fixtures": items}
 
     @api.get("/v3/status")
     def v3_status() -> dict:
@@ -167,7 +291,7 @@ def create_app(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="forward requires mutation and does not accept phenotype",
             )
-        return _run(active_runner, _resolve_request(request, _upload_dir))
+        return present_report(_run(active_runner, resolve(request), settings, _upload_dir, _fixtures))
 
     @api.post("/reverse", response_model=PSFReport)
     def reverse(request: AnalysisRequest) -> PSFReport:
@@ -176,7 +300,7 @@ def create_app(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="reverse requires phenotype and does not accept mutation",
             )
-        return _run(active_runner, _resolve_request(request, _upload_dir))
+        return present_report(_run(active_runner, resolve(request), settings, _upload_dir, _fixtures))
 
     @api.post("/analyze", response_model=PSFReport)
     def analyze(request: AnalysisRequest) -> PSFReport:
@@ -185,7 +309,7 @@ def create_app(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="analyze requires both mutation and phenotype",
             )
-        return _run(active_runner, _resolve_request(request, _upload_dir))
+        return present_report(_run(active_runner, resolve(request), settings, _upload_dir, _fixtures))
 
     @api.post("/analyze-upload", response_model=PSFReport)
     async def analyze_upload(
@@ -211,7 +335,7 @@ def create_app(
             mutation=MutationSpec(notation=mutation, chain=chain or None),
             phenotype=PhenotypeSpec(name=phenotype) if phenotype else None,
         )
-        return _run(active_runner, request)
+        return present_report(_run(active_runner, request, settings, _upload_dir, _fixtures))
 
     @api.post("/reverse-upload", response_model=PSFReport)
     async def reverse_upload(
@@ -225,22 +349,30 @@ def create_app(
             ligand=LigandSpec(identifier=ligand),
             phenotype=PhenotypeSpec(name=phenotype),
         )
-        return _run(active_runner, request)
+        return present_report(_run(active_runner, request, settings, _upload_dir, _fixtures))
 
     @api.get("/reports/{report_id}", response_model=PSFReport)
     def get_report(report_id: str) -> PSFReport:
         try:
-            return active_runner.get_report(report_id)
+            report = active_runner.get_report(report_id)
         except ReportLookupError as error:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="report not found") from error
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="report not found",
+            ) from error
+        return present_report(report)
 
     @api.get("/structure")
-    def get_structure(upload_id: str | None = None, path: str | None = None) -> PlainTextResponse:
-        """Serve an uploaded structure file as PDB text for the 3D viewer.
+    def get_structure(
+        upload_id: str | None = None,
+        fixture_id: str | None = None,
+        path: str | None = None,
+    ) -> PlainTextResponse:
+        """Serve a structure as PDB text for the 3D viewer.
 
-        Prefer *upload_id* to look up a previously uploaded file.  The
-        *path* parameter is accepted only for backward compatibility with
-        files already inside the upload store.
+        Public mode accepts ``upload_id`` or ``fixture_id`` only. Local mode
+        still accepts a ``path`` inside the upload directory or the bundled
+        examples directory.
         """
         import gemmi
 
@@ -248,19 +380,20 @@ def create_app(
             try:
                 file_path = resolve_upload(upload_id, _upload_dir)
             except (FileNotFoundError, ValueError) as exc:
-                raise HTTPException(status_code=404, detail=str(exc)) from exc
+                raise HTTPException(status_code=400, detail="upload_id not found") from exc
+        elif fixture_id:
+            file_path = _fixtures.get(fixture_id)
+            if file_path is None:
+                raise HTTPException(status_code=400, detail="unknown fixture_id")
         elif path:
-            # Only serve files inside the upload directory or the bundled
-            # examples/data directory (the local workbench demo fixtures).
+            if settings.public:
+                raise HTTPException(status_code=400, detail=_PUBLIC_PATH_DETAIL)
             file_path = Path(path).resolve()
             upload_root = _upload_dir.resolve()
-            examples_root = EXAMPLES_DIR.resolve()
-            allowed = (
-                str(file_path).startswith(str(upload_root) + "/")
-                or file_path == upload_root
-                or str(file_path).startswith(str(examples_root) + "/")
-            )
-            if not allowed:
+            examples_root = _fixtures_dir.resolve()
+            inside_uploads = str(file_path).startswith(str(upload_root) + "/") or file_path == upload_root
+            inside_examples = str(file_path).startswith(str(examples_root) + "/")
+            if not inside_uploads and not inside_examples:
                 raise HTTPException(
                     status_code=403,
                     detail="only uploaded or bundled example structure files can be served",
@@ -270,24 +403,23 @@ def create_app(
         else:
             raise HTTPException(
                 status_code=400,
-                detail="upload_id or path query parameter is required",
+                detail="upload_id, fixture_id, or path query parameter is required",
             )
         try:
             structure = gemmi.read_structure(str(file_path))
             pdb_text = structure.make_minimal_pdb()
-            # Strip ANISOU lines (3Dmol.js can choke on them)
             lines = [line for line in pdb_text.splitlines() if not line.startswith("ANISOU")]
             if lines and not lines[-1].startswith("END"):
                 lines.append("END")
             pdb_text = "\n".join(lines)
-        except Exception as e:
-            raise HTTPException(status_code=422, detail=f"failed to read structure: {e}") from e
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail="failed to read structure") from exc
         return PlainTextResponse(pdb_text, media_type="text/plain")
 
     @api.post("/v3/analyze", response_model=dict)
     def v3_analyze(request: AnalysisRequest) -> dict:
         """V3 analysis — V2 report + structural context + causal graph + literature."""
-        return _build_v3_payload(active_runner, request, _upload_dir)
+        return _build_v3_payload(active_runner, request, _upload_dir, _fixtures, settings, present_payload)
 
     @api.post("/v3/analyze-upload", response_model=dict)
     async def v3_analyze_upload(
@@ -314,7 +446,15 @@ def create_app(
             mutation=MutationSpec(notation=mutation, chain=chain or None),
             phenotype=PhenotypeSpec(name=phenotype) if phenotype else None,
         )
-        return _build_v3_payload(active_runner, request, _upload_dir)
+        return _build_v3_payload(
+            active_runner,
+            request,
+            _upload_dir,
+            _fixtures,
+            settings,
+            present_payload,
+            already_resolved=True,
+        )
 
     @api.get("/export/{report_id}")
     def export_report(report_id: str, format: str = "json") -> PlainTextResponse:
@@ -329,6 +469,8 @@ def create_app(
                     "server session."
                 ),
             )
+        if settings.public:
+            payload = present_payload(payload)
         if format == "json":
             content = report_to_json(payload)
             media_type = "application/json"
@@ -354,24 +496,37 @@ def create_app(
 
     @api.post("/admin/maintain-uploads")
     def maintain_uploads_endpoint() -> dict:
-        """Remove expired and excess upload files.  Idempotent."""
+        """Remove expired and excess upload files. Disabled in public mode."""
+        if settings.public:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="upload maintenance is disabled in public demo mode",
+            )
         result = maintain_uploads(_upload_dir)
         return {"status": "ok", **result}
 
-    # Run upload maintenance once at startup.
     maintain_uploads(_upload_dir)
 
     api.mount("/client", StaticFiles(directory=STATIC_DIR), name="client")
     return api
 
 
-def _run(runner: AnalysisRunnerProtocol, request: AnalysisRequest) -> PSFReport:
+def _run(
+    runner: AnalysisRunnerProtocol,
+    request: AnalysisRequest,
+    settings: WorkbenchSettings,
+    upload_dir: Path,
+    fixtures: dict[str, Path],
+) -> PSFReport:
     try:
         return runner.run(request)
     except StructureInputError as error:
+        detail = str(error)
+        if settings.public:
+            detail = public_error_detail(detail, upload_dir, fixtures)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=str(error),
+            detail=detail,
         ) from error
 
 
@@ -379,11 +534,16 @@ def _build_v3_payload(
     runner: AnalysisRunnerProtocol,
     request: AnalysisRequest,
     upload_dir: Path,
+    fixtures: dict[str, Path],
+    settings: WorkbenchSettings,
+    present_payload: Callable[[dict], dict],
+    *,
+    already_resolved: bool = False,
 ) -> dict:
     """Run the full V3 analysis and store the combined payload for export.
 
     Protein identity comes from the structure header, not from the ligand
-    abbreviation.  When the identity cannot be determined, literature
+    abbreviation. When the identity cannot be determined, literature
     evidence stays empty rather than falling back to another protein.
     """
     from psf_reasoner.context.structural_context_builder import (
@@ -397,8 +557,9 @@ def _build_v3_payload(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="v3/analyze requires a mutation (notation like V82A)",
         )
-    resolved = _resolve_request(request, upload_dir)
-    v2_report = _run(runner, resolved)
+    public = settings.public
+    resolved = request if already_resolved else _resolve_request(request, upload_dir, fixtures, public=public)
+    v2_report = _run(runner, resolved, settings, upload_dir, fixtures)
 
     identity = extract_protein_identity(resolved.structure.path)
     family = identity.family_hint
@@ -411,8 +572,6 @@ def _build_v3_payload(
         )
         graph = MechanismGenerator().generate(ctx, protein_family=family)
     else:
-        # No mutant structure: no structural context / causal graph can be
-        # honestly computed.  Say so instead of fabricating changes.
         ctx = None
         graph = None
 
@@ -431,7 +590,7 @@ def _build_v3_payload(
     mutation_site = ctx.mutation_site if ctx else {}
     payload: dict = {
         "report_id": v2_report.report_id,
-        "v2_report": v2_report.model_dump(),
+        "v2_report": v2_report.model_dump(mode="json"),
         "protein_identity": identity.to_dict(),
         "v3_context": (
             {
@@ -458,6 +617,7 @@ def _build_v3_payload(
             "neighborhood_4a": [n.get("label", "") for n in ctx.neighborhood_4a] if ctx else [],
         },
     }
+    payload = present_payload(payload)
     _V3_RESULTS[v2_report.report_id] = payload
     return payload
 
@@ -478,8 +638,8 @@ async def _store_upload(upload: UploadFile, upload_dir: Path) -> Path:
                 size += len(chunk)
                 if size > MAX_UPLOAD_BYTES:
                     raise HTTPException(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        detail="structure upload exceeds the 25 MB local limit",
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                        detail="structure upload exceeds the 25 MB limit",
                     )
                 handle.write(chunk)
     except Exception:
@@ -487,7 +647,7 @@ async def _store_upload(upload: UploadFile, upload_dir: Path) -> Path:
         raise
     finally:
         await upload.close()
-    return destination
+    return destination.resolve()
 
 
 app = create_app()

@@ -22,13 +22,19 @@ class StructureFormat(StrEnum):
 class StructureInput(ScientificModel):
     path: str | None = Field(default=None, min_length=1)
     upload_id: str | None = Field(default=None, min_length=1, max_length=128)
+    fixture_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        pattern=r"^[a-z0-9][a-z0-9-]*$",
+    )
     format: StructureFormat = StructureFormat.AUTO
     model_index: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
-    def require_path_or_upload_id(self) -> StructureInput:
-        if self.path is None and self.upload_id is None:
-            raise ValueError("at least one of 'path' or 'upload_id' is required")
+    def require_structure_source(self) -> StructureInput:
+        if self.path is None and self.upload_id is None and self.fixture_id is None:
+            raise ValueError("at least one of 'path', 'upload_id', or 'fixture_id' is required")
         return self
 
 

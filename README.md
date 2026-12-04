@@ -42,9 +42,14 @@ psf analyze --structure examples/data/1sdt.cif --mutant-structure examples/data/
 # Reverse: phenotype → candidate mechanisms
 psf reverse --structure examples/data/1hsg.cif --ligand MK1 --phenotype drug_resistance
 
-# Web API + local workbench
+# Web API + local workbench (open only when PSF_ACCESS_TOKEN is unset)
 uvicorn psf_reasoner.api.app:app --reload
 ```
+
+The local command above is a development workbench. To publish the same UI
+as a protected demo, build the repository `Dockerfile` (not `cloud/Dockerfile`,
+which is the optional FPocket sidecar) and set `PSF_ACCESS_TOKEN`. See
+`docs/workbench-demo.md`. This demo is an evidence-gated mechanism tool, not a binding-affinity predictor. Confidence is uncalibrated.
 
 The coordinate provider reads PDB/mmCIF structures and reports the nearest heavy-atom
 distance and residue-ligand contact under a declared cutoff. Structure preparation

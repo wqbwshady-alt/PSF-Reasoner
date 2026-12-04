@@ -23,6 +23,14 @@ _ISOLATED_ENV_VARS = (
     "PSF_CLOUD_URL",
     "PSF_CLOUD_SECRET",
     "PSF_PERSIST",
+    # Workbench demo settings must not leak from the developer shell into
+    # tests that expect the open local API.
+    "PSF_ACCESS_TOKEN",
+    "PSF_WORKBENCH_MODE",
+    "PSF_FIXTURES_DIR",
+    "PSF_RATE_LIMIT_PER_MINUTE",
+    "PSF_REQUIRE_ACCESS_TOKEN",
+    "PSF_COOKIE_SECURE",
 )
 
 
