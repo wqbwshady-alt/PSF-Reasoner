@@ -93,6 +93,19 @@ organization in `PSFReport.spatial_narrative` and in the workbench. It does
 not use a protein language model, a predicted contact map, or a text
 generator, and the split is not presented as an accuracy improvement.
 
+## Name collision
+
+Liu et al., bioRxiv (2025), doi:10.1101/2025.07.21.665832, describe a
+multimodal protein language model. One version of that preprint is titled
+ProteinReasoner; another is titled “Modality-chain reasoning enables
+multimodal protein modelling and design.” That model generates sequence and
+structure. PSF-Reasoner is a different project: an evidence audit of
+structural hypotheses for protein–ligand mutations. The shared word
+“reasoner” does not mean the two systems perform the same task.
+
+The manuscript that states this, and the small benchmark behind it, are
+`paper/manuscript.md` and `benchmarks/mechanism_note/`.
+
 ## What remains true
 
 - Confidence labels are uncalibrated heuristic weights.

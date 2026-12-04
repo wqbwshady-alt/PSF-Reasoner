@@ -117,9 +117,20 @@ hypotheses. They do not make PSF-Reasoner an affinity predictor.
   The workbench renders the same split. This is an explanation layout, not a
   claim of better accuracy.
 
-Confidence remains heuristic. The September 2026 evidence audit still stands:
-do not treat the old 118-case set as a benchmark, and do not read local
-interaction scores as binding free energies.
+Confidence remains heuristic. The workbench labels score bins as uncalibrated.
+The September 2026 evidence audit still stands: do not treat the old 118-case
+set as a benchmark, and do not read local interaction scores as binding free
+energies.
+
+The methods note and its hand-checked benchmark are in the repository:
+
+```bash
+psf evaluate-mechanisms
+```
+
+- Dataset: `benchmarks/mechanism_note/cases.json` (see that folder’s README)
+- Results from the last local run: `benchmarks/mechanism_note/results/run.json`
+- Manuscript: `paper/manuscript.md`
 
 Details and citations are in `docs/RELATED-WORK.md`.
 

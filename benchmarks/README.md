@@ -1,5 +1,13 @@
 # PSF-Reasoner Benchmarks
 
+The scored set for the methods note is `mechanism_note/`, not the files below.
+`mechanism_note/cases.json` keeps verified, partial, and excluded records apart.
+Run it with `psf evaluate-mechanisms`. The withdrawn 118-case golden set is not
+a benchmark (`docs/EVIDENCE-REVIEW.md`). Older JSON in `hiv1_protease/` is kept
+for history and is not the evaluation reported in `paper/manuscript.md`.
+
+# Older benchmark notes
+
 ## Directory Structure
 
 ```

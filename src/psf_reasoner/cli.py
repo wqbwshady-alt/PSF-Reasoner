@@ -84,6 +84,23 @@ def analyze(
     _write_report(request)
 
 
+@app.command("evaluate-mechanisms")
+def evaluate_mechanisms(
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", help="Where to write the JSON results."),
+    ] = None,
+) -> None:
+    """Score the mechanism-note benchmark. Blank cases stay blank."""
+    from psf_reasoner.evaluation.mechanism_benchmark import evaluate_dataset, write_results
+
+    payload = evaluate_dataset()
+    path = write_results(payload, output)
+    typer.echo(
+        json.dumps({"results": str(path), "metrics": payload["metrics_by_verification_status"]}, indent=2)
+    )
+
+
 def _request(
     structure: Path,
     ligand: str,

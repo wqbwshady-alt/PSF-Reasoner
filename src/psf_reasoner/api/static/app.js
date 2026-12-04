@@ -183,10 +183,13 @@ function qualLabel(item) {
     const p = item.confidence;
     qc = p >= 0.70 ? "strong" : p >= 0.45 ? "moderate" : p >= 0.25 ? "weak" : "insufficient";
   }
-  const labels = { strong: "强", moderate: "中", weak: "弱", insufficient: "低置信度" };
+  const uncalibrated = item.calibration_status !== "calibrated";
+  const labels = uncalibrated
+    ? { strong: "未校准·高", moderate: "未校准·中", weak: "未校准·低", insufficient: "未校准·不足" }
+    : { strong: "强", moderate: "中", weak: "弱", insufficient: "低置信度" };
   const cls = { strong: "ev-label strong", moderate: "ev-label moderate", weak: "ev-label weak", insufficient: "ev-label weak" };
   if (!qc) return "";
-  const h = item.calibration_status === "heuristic" ? " ⚠" : "";
+  const h = uncalibrated ? " ⚠" : "";
   return `<span class="${cls[qc] || 'ev-label weak'}">${labels[qc] || qc}${h}</span>`;
 }
 
@@ -440,11 +443,12 @@ function renderSummary(mechanisms, hypotheses, validation) {
   const moderate = mechs.filter(m => m.confidence >= 0.45 && m.confidence < 0.7);
   const weak = mechs.filter(m => m.confidence < 0.45 || m.category === "hypothesized");
 
-  return section(zh("Executive Summary"), "", "green") +
+  return section(zh("Executive Summary"), "未校准", "yellow") +
+    `<div style="font-size:.72rem;color:var(--text-muted);margin-bottom:8px">以下三栏是未校准启发式分数的分箱，不是概率，也不是结合自由能。证据状态（observed / computed / inferred / required）才是证据等级。</div>` +
     `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">` +
-    `<div style="padding:8px;background:var(--green-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--green)">强支持</div><div style="font-size:.75rem;font-weight:600">${strong.length ? strong.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
-    `<div style="padding:8px;background:var(--amber-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--amber)">中等支持</div><div style="font-size:.75rem;font-weight:600">${moderate.length ? moderate.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
-    `<div style="padding:8px;background:var(--red-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--red)">弱支持</div><div style="font-size:.75rem;font-weight:600">${weak.length ? weak.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
+    `<div style="padding:8px;background:var(--green-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--green)">未校准分箱·高</div><div style="font-size:.75rem;font-weight:600">${strong.length ? strong.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
+    `<div style="padding:8px;background:var(--amber-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--amber)">未校准分箱·中</div><div style="font-size:.75rem;font-weight:600">${moderate.length ? moderate.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
+    `<div style="padding:8px;background:var(--red-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--red)">未校准分箱·低</div><div style="font-size:.75rem;font-weight:600">${weak.length ? weak.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
     `</div>` +
     (hyps.length ? `<div style="font-size:.78rem;margin:6px 0">功能方向: ${hyps.map(h => `${h.direction==='decrease'?'↓':'↑'} ${esc(zh(h.title))}`).join(' · ')}</div>` : "") +
     (steps.length ? `<div style="font-size:.72rem;color:var(--text-muted);margin-top:6px">下一步验证: ${steps.map(s => `<strong>P${s.priority}</strong> ${esc(zh(s.objective))}`).join(' → ')}</div>` : "") +
