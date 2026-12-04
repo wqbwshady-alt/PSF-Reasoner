@@ -215,7 +215,44 @@ function evidenceCard(item) {
     ${desc ? `<div class="ev-desc">${esc(zh(desc))}</div>` : ''}
     ${impact ? `<div class="ev-desc">${esc(zh(impact))}</div>` : ''}
     ${val ? `<div class="ev-data">${esc(val)}</div>` : ''}
+    ${scopeBlock(item)}
+    ${resistanceBlock(item)}
+    ${criterionBlock(item)}
+    ${externalBlock(item)}
   </div>`;
+}
+
+function scopeBlock(item) {
+  const scope = item.effect_scope;
+  if (!scope) return "";
+  const warn = scope.static_structure_warning
+    ? `<div class="ev-warn">${esc(zh(scope.static_structure_warning))}</div>` : "";
+  return `<div class="ev-data">${esc(zh("Effect scope"))}: ${esc(zh(scope.scope))} — ${esc(zh(scope.basis))}</div>${warn}`;
+}
+
+function resistanceBlock(item) {
+  const rc = item.resistance_classification;
+  if (!rc) return "";
+  const needed = (rc.evidence_needed || []).map(line => `<li>${esc(zh(line))}</li>`).join("");
+  return `<div class="ev-data">${esc(zh("Resistance class"))}: ${esc(zh(rc.resistance_class))}</div>` +
+    `<div class="ev-desc">${esc(zh(rc.basis))}</div>` +
+    (needed ? `<ul class="ev-need">${needed}</ul>` : "");
+}
+
+function criterionBlock(item) {
+  const c = item.criterion;
+  if (!c) return "";
+  const curated = c.curated_context ? `<div class="ev-desc">${esc(zh(c.curated_context))}</div>` : "";
+  return `<div class="ev-data">${esc(zh("Measure"))}: ${esc(zh(c.measure))}<br>` +
+    `${esc(zh("System"))}: ${esc(zh(c.system))}<br>` +
+    `${esc(zh("Supports if"))}: ${esc(zh(c.supports_if))}<br>` +
+    `${esc(zh("Contradicts if"))}: ${esc(zh(c.contradicts_if))}</div>${curated}`;
+}
+
+function externalBlock(item) {
+  const tool = item.external_predictor;
+  if (!tool) return "";
+  return `<div class="ev-warn">${esc(tool.tool_name)} · ${esc(zh(tool.method || ""))} · sandboxed external evidence, not a PSF binding free energy</div>`;
 }
 
 function renderQC(qc) {
@@ -368,6 +405,33 @@ function renderGapAnalysis(mechanisms, missing) {
     }).join("") + `</div>`;
 }
 
+function renderSpatialNarrative(narrative) {
+  if (!narrative) return "";
+  const block = (title, lines) => {
+    const items = lines || [];
+    if (!items.length) return "";
+    return `<div class="narrative-col"><div class="narrative-label">${esc(title)}</div><ul>${items.map(line => `<li>${esc(zh(line))}</li>`).join("")}</ul></div>`;
+  };
+  const warnings = (narrative.warnings || []).map(line => `<div class="ev-warn">${esc(zh(line))}</div>`).join("");
+  return section(zh("Local and distal context"), "组织方式", "purple") +
+    `<div class="narrative-grid">` +
+    block("接触邻域", narrative.local_contact) +
+    block("远端 / 网络", narrative.distal_context) +
+    `</div>${warnings}</div>`;
+}
+
+function renderExternalPredictors(statuses) {
+  const rows = statuses || [];
+  if (!rows.length) return "";
+  return section(zh("External predictors"), "沙箱", "yellow") +
+    rows.map(row => {
+      const state = row.invoked ? "已记录" : (row.available ? "已安装，未运行" : "未安装，已跳过");
+      return `<div class="evidence-card" style="border-left-color:var(--amber)">` +
+        `<div class="ev-top"><span class="ev-title">${esc(row.tool_name)}</span><span class="ev-label weak">${esc(state)}</span></div>` +
+        `<div class="ev-desc">${esc(zh(row.note || ""))}</div></div>`;
+    }).join("") + `</div>`;
+}
+
 function renderSummary(mechanisms, hypotheses, validation) {
   const mechs = mechanisms || [];
   const hyps = hypotheses || [];
@@ -446,6 +510,8 @@ function renderReport(data) {
 
   // Executive Summary
   html += renderSummary(r.structural_mechanisms, r.functional_hypotheses, r.validation_plan);
+  html += renderSpatialNarrative(r.spatial_narrative);
+  html += renderExternalPredictors(r.external_predictors);
 
   // QC
   html += renderQC(r.structure_qc);

@@ -25,6 +25,22 @@ class MissingEvidence(ScientificModel):
     related_claims: tuple[str, ...] = ()
 
 
+class ValidationCriterion(ScientificModel):
+    """Concrete, falsifiable content for one validation step.
+
+    Inspired by Genie-CAT's emphasis on testable hypotheses: what to measure,
+    on which structure or assay, and which observation would support or
+    contradict the claim. Literature is attached only when this repository
+    already holds a verified record for the same case.
+    """
+
+    measure: str = Field(min_length=1)
+    system: str = Field(min_length=1)
+    supports_if: str = Field(min_length=1)
+    contradicts_if: str = Field(min_length=1)
+    curated_context: str | None = None
+
+
 class ValidationStep(ScientificModel):
     id: str = Field(pattern=r"^validation-[a-f0-9]{12}$")
     priority: int = Field(ge=1, le=5)
@@ -33,6 +49,7 @@ class ValidationStep(ScientificModel):
     method: str = Field(min_length=1)
     expected_result: str = Field(min_length=1)
     addresses: tuple[str, ...] = ()
+    criterion: ValidationCriterion | None = None
 
 
 class ValidationRoadmap(ScientificModel):

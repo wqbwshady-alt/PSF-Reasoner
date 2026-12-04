@@ -76,6 +76,53 @@ end-to-end verified example is V82A/MK1. An independent PLIP comparison on
 hydrogen bonds remain under-detected in the distributed crystal files, and
 the three related structures do not establish cross-system accuracy.
 
+## What this revision adds
+
+The reasoning report now carries four evidence-gated labels. They organize
+hypotheses. They do not make PSF-Reasoner an affinity predictor.
+
+- **Resistance-mechanism class**, when the phenotype is drug resistance or the
+  forward hypothesis is drug resistance. The classes follow the drug-versus-endogenous
+  split used by RESISTOR in OSPREY (Guerin et al., *Cell Systems* 2022,
+  [doi:10.1016/j.cels.2022.09.003](https://doi.org/10.1016/j.cels.2022.09.003)):
+  decreased ligand binding, increased substrate or endogenous-ligand binding,
+  a conformational or stability change, or insufficient evidence. A class is
+  assigned only from computed or observed evidence. If no substrate-bound or
+  endogenous-ligand structure is supplied, increased substrate binding is not
+  assigned, and the report says that comparison is still required.
+- **Direct versus distal scope** on each structural mechanism. A direct tag
+  means the mutation site is inside the same ligand-contact cutoff the
+  coordinate provider already uses. Indirect, network, and conformational
+  hypotheses inferred from a static structure carry an explicit warning, for
+  the reason discussed by Cheng, Zheng, Huang, Chen, and Yu
+  (*bioRxiv* 2026,
+  [doi:10.64898/2026.10.09.757856](https://doi.org/10.64898/2026.10.09.757856)).
+  The engine does not invent a numeric binding free energy for that inference.
+- **Sandboxed external predictors.** FoldX, Rosetta, PremPLI, and mCSM-lig are
+  registered as external tools. If the binary is missing, the run records
+  “not installed” and continues. A caller-supplied result, or a FoldX output
+  file named by `PSF_FOLDX=1` and `PSF_FOLDX_OUTPUT`, is stored as computed
+  evidence with the tool name, method, and limitations. That number is not a
+  PSF binding free energy and is not a calibrated ΔΔG.
+- **Testable validation steps.** Each step states what to measure, on which
+  structure or assay, and which observation would support or contradict the
+  hypothesis. This is the testability idea in Genie-CAT (Jacob et al.,
+  [arXiv:2511.19423](https://arxiv.org/abs/2511.19423)), applied to the
+  existing validation plan. The only literature sentence is the repository’s
+  already verified V82A/MK1 label (PMID 15066177, 3.3-fold Ki, abstract).
+- **Local versus distal narrative.** The report’s `spatial_narrative` separates
+  the mutation site’s contact neighborhood from pocket-geometry and
+  residue-network context, following the direct/distal organization in
+  RipplePLM (Lv et al., [arXiv:2610.01891](https://arxiv.org/abs/2610.01891)).
+  The workbench renders the same split. This is an explanation layout, not a
+  claim of better accuracy.
+
+Confidence remains heuristic. The September 2026 evidence audit still stands:
+do not treat the old 118-case set as a benchmark, and do not read local
+interaction scores as binding free energies.
+
+Details and citations are in `docs/RELATED-WORK.md`.
+
 ## Architecture
 
 ```

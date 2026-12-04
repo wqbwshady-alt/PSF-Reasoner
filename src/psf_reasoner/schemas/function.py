@@ -27,14 +27,47 @@ class SupportCoverage(ScientificModel):
     missing_labels: tuple[str, ...] = ()   # human-readable names for missing
 
 
+class ResistanceMechanismClass(StrEnum):
+    """Resistance-mechanism classes inspired by RESISTOR (OSPREY).
+
+    RESISTOR separates mutations that weaken drug binding from mutations
+    that strengthen endogenous-ligand binding. PSF adds an explicit
+    conformational/stability class and an insufficient-evidence class so a
+    label is not assigned without computed or observed support.
+    """
+
+    DECREASED_LIGAND_BINDING = "decreased_ligand_binding"
+    INCREASED_SUBSTRATE_BINDING = "increased_substrate_binding"
+    CONFORMATIONAL_OR_STABILITY = "conformational_or_stability"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
+class ResistanceClassification(ScientificModel):
+    """Evidence-gated resistance class for one hypothesis or candidate.
+
+    ``supporting_evidence_ids`` lists computed or observed evidence that
+    justified the class. ``evidence_needed`` states what is still missing,
+    including a paired substrate-bound structure when no endogenous-ligand
+    comparison was supplied.
+    """
+
+    resistance_class: ResistanceMechanismClass
+    basis: str = Field(min_length=1)
+    supporting_evidence_ids: tuple[str, ...] = ()
+    evidence_needed: tuple[str, ...] = ()
+    also_supported: tuple[ResistanceMechanismClass, ...] = ()
+
+
 class FunctionalHypothesis(Claim):
     function_type: FunctionType
     direction: Direction
     phenotype: str | None = None
     support_coverage: SupportCoverage | None = None
+    resistance_classification: ResistanceClassification | None = None
 
 
 class ReverseCandidate(Claim):
     mechanism_type: MechanismType
     expected_evidence: tuple[str, ...]
     rank: int
+    resistance_classification: ResistanceClassification | None = None

@@ -1,6 +1,7 @@
 """Physical evidence contracts."""
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import Field
 
@@ -55,9 +56,25 @@ class InteractionDetail(ScientificModel):
     mediator: str | None = None
 
 
+class ExternalPredictorRecord(ScientificModel):
+    """Provenance for one sandboxed external affinity-predictor result.
+
+    The two literal flags are fixed so a caller cannot relabel the number
+    as a PSF-Reasoner binding free energy or a calibrated ΔΔG.
+    """
+
+    tool_name: str = Field(min_length=1)
+    tool_version: str = "unspecified"
+    method: str = Field(min_length=1)
+    limitations: tuple[str, ...] = ()
+    sandboxed: Literal[True] = True
+    counts_as_psf_binding_free_energy: Literal[False] = False
+
+
 class PhysicalEvidence(Claim):
     evidence_type: EvidenceType
     status: EvidenceStatus
     entities: tuple[str, ...] = ()
     measurement: Measurement | None = None
     interaction_details: tuple[InteractionDetail, ...] = ()
+    external_predictor: ExternalPredictorRecord | None = None

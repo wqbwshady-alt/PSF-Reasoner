@@ -110,13 +110,33 @@ def list_registered_plugins() -> list[dict]:
     return list(_PLUGIN_REGISTRY.values())
 
 
-# Pre-register known tool categories as placeholders
-register_plugin("foldx", PluginToolType.ENERGY_CALCULATION,
-                "FoldX empirical force field for ΔΔG prediction")
-register_plugin("rosetta", PluginToolType.ENERGY_CALCULATION,
-                "Rosetta macromolecular modeling suite")
-register_plugin("mmgbsa", PluginToolType.ENERGY_CALCULATION,
-                "MM/GBSA continuum solvent binding energy")
+# Pre-register known tool categories as placeholders.
+# Energy tools are external and sandboxed: their numbers are never PSF ΔΔG.
+register_plugin(
+    "foldx",
+    PluginToolType.ENERGY_CALCULATION,
+    "External FoldX empirical energy. Sandboxed; not a PSF binding free energy.",
+)
+register_plugin(
+    "rosetta",
+    PluginToolType.ENERGY_CALCULATION,
+    "External Rosetta energy. Sandboxed; not a PSF binding free energy.",
+)
+register_plugin(
+    "prempli",
+    PluginToolType.ENERGY_CALCULATION,
+    "External PremPLI-style affinity predictor. Not bundled; skipped unless a result is supplied.",
+)
+register_plugin(
+    "mcsm-lig",
+    PluginToolType.ENERGY_CALCULATION,
+    "External mCSM-lig-style affinity predictor. Not bundled; skipped unless a result is supplied.",
+)
+register_plugin(
+    "mmgbsa",
+    PluginToolType.ENERGY_CALCULATION,
+    "External MM/GBSA continuum-solvent score. Sandboxed; not a PSF binding free energy.",
+)
 register_plugin("fpocket", PluginToolType.POCKET_ANALYSIS,
                 "fpocket pocket detection and characterization")
 register_plugin("gromacs", PluginToolType.MD_ENGINE,

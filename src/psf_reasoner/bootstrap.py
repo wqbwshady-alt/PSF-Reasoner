@@ -22,6 +22,7 @@ from psf_reasoner.physical.cloud_provider import CloudEvidenceProvider
 from psf_reasoner.physical.comparison import ComparativeEvidenceProvider
 from psf_reasoner.physical.coordinates import CoordinateEvidenceProvider
 from psf_reasoner.physical.energy import LocalEnergyEvidenceProvider
+from psf_reasoner.physical.external_predictors import ExternalPredictorEvidenceProvider
 from psf_reasoner.physical.modeling import (
     FoldXMutationModeler,
     LocalSideChainMutationModeler,
@@ -70,6 +71,7 @@ def create_default_service(
             ComparativeEvidenceProvider(),
             PocketNetworkEvidenceProvider(),
             LocalEnergyEvidenceProvider(),
+            ExternalPredictorEvidenceProvider(),
             HIVProteaseCalibrationProvider(),
             CloudEvidenceProvider(adapter=_cloud_adapter()),
         ),
