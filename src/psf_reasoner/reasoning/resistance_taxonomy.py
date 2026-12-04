@@ -171,11 +171,7 @@ def classify_for_mechanism(
 
     if mechanism_type in _BINDING_MECHANISMS:
         if ligand_ids:
-            also = (
-                (ResistanceMechanismClass.INCREASED_SUBSTRATE_BINDING,)
-                if substrate_ids
-                else ()
-            )
+            also = (ResistanceMechanismClass.INCREASED_SUBSTRATE_BINDING,) if substrate_ids else ()
             return _make(
                 ResistanceMechanismClass.DECREASED_LIGAND_BINDING,
                 ligand_ids,
@@ -274,8 +270,7 @@ def _describe(item: PhysicalEvidence) -> str:
         )
     if item.external_predictor is not None:
         text += (
-            f" [external tool {item.external_predictor.tool_name}; "
-            "sandboxed; not a PSF binding free energy]"
+            f" [external tool {item.external_predictor.tool_name}; sandboxed; not a PSF binding free energy]"
         )
     return text
 

@@ -55,9 +55,7 @@ def _annotate_hypothesis(
         return hypothesis
     if hypothesis.resistance_classification is not None:
         return hypothesis
-    return hypothesis.model_copy(
-        update={"resistance_classification": classify_resistance(request, evidence)}
-    )
+    return hypothesis.model_copy(update={"resistance_classification": classify_resistance(request, evidence)})
 
 
 def _annotate_candidate(

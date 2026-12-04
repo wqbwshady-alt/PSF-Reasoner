@@ -139,9 +139,7 @@ def test_contact_loss_assigns_decreased_ligand_binding() -> None:
 
 
 def test_substrate_class_requires_a_supplied_partner_comparison() -> None:
-    unlabeled = (
-        _evidence("contact_state_delta", Direction.INCREASE, title="Contact gained"),
-    )
+    unlabeled = (_evidence("contact_state_delta", Direction.INCREASE, title="Contact gained"),)
     assert (
         classify_resistance(_request(), unlabeled).resistance_class
         is not ResistanceMechanismClass.INCREASED_SUBSTRATE_BINDING
@@ -443,8 +441,7 @@ def test_v82a_forward_and_reverse_keep_the_new_fields() -> None:
     assert reverse.reverse_candidates
     assert all(
         item.resistance_classification is not None
-        and item.resistance_classification.resistance_class
-        is ResistanceMechanismClass.INSUFFICIENT_EVIDENCE
+        and item.resistance_classification.resistance_class is ResistanceMechanismClass.INSUFFICIENT_EVIDENCE
         for item in reverse.reverse_candidates
     )
     assert any(

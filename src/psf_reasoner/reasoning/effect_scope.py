@@ -112,8 +112,10 @@ def _contact_neighborhood(
             nearest = value if nearest is None else min(nearest, value)
         reference_contact = item.measurement.reference_value
         gained_contact = (item.measurement.value or 0) > 0
-        if name == "contact_state_delta" and reference_contact is not None and (
-            reference_contact >= 1 or gained_contact
+        if (
+            name == "contact_state_delta"
+            and reference_contact is not None
+            and (reference_contact >= 1 or gained_contact)
         ):
             return True, "The paired contact-state comparison places the site in the ligand shell."
     if nearest is not None:

@@ -64,9 +64,7 @@ def scrub_claim[T: Claim](claim: T, evidence: tuple[PhysicalEvidence, ...]) -> T
     limitations = claim.limitations
     if REDACTION_LIMITATION not in limitations:
         limitations = (*limitations, REDACTION_LIMITATION)
-    return claim.model_copy(
-        update={"title": title, "description": description, "limitations": limitations}
-    )
+    return claim.model_copy(update={"title": title, "description": description, "limitations": limitations})
 
 
 def _close(number: float, allowed: set[float], tolerance: float = 1e-6) -> bool:

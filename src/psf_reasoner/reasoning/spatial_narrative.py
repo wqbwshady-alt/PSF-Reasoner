@@ -90,8 +90,7 @@ def _sentence(item: PhysicalEvidence) -> str:
         suffix = " This is a local interaction score, not a binding free energy."
     if item.external_predictor is not None:
         suffix = (
-            f" External tool {item.external_predictor.tool_name}; sandboxed; "
-            "not a PSF binding free energy."
+            f" External tool {item.external_predictor.tool_name}; sandboxed; not a PSF binding free energy."
         )
     return (
         f"{item.title}: {measurement.name}={measurement.value:g} {unit} "

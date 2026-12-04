@@ -103,8 +103,7 @@ def criterion_for(step: ValidationStep, request: AnalysisRequest) -> ValidationC
                 f"{ligand} complex, with at least two independent replicates."
             ),
             supports_if=(
-                "Favorable ligand-contact occupancy drops in the mutant and stays lower "
-                "across replicates."
+                "Favorable ligand-contact occupancy drops in the mutant and stays lower across replicates."
             ),
             contradicts_if="Contact occupancies match the wild type within replicate variation.",
         )
