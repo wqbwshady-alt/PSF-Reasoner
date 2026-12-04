@@ -187,6 +187,25 @@ class ConsistencyChecker(Protocol):
 4. Add fixtures with known geometric or energetic expectations.
 5. Update reasoning rules only when a new evidence type changes interpretation.
 
+## Evidence-gated labels on the report
+
+`AnalysisService` still owns one pipeline. After the baseline or LLM reasoner
+returns claims, `reasoning/annotate.py` fills fields that were added to the
+existing contracts:
+
+- `FunctionalHypothesis.resistance_classification` and
+  `ReverseCandidate.resistance_classification`
+- `StructuralMechanism.effect_scope`
+- `ValidationStep.criterion`
+- `PSFReport.spatial_narrative` and `PSFReport.external_predictors`
+- `PhysicalEvidence.external_predictor` for sandboxed tool output
+
+The classifiers read computed and observed evidence only. Inferred priors and
+`required` predictions do not assign a resistance class. External predictor
+numbers stay on the evidence item that names the tool. See
+`docs/RELATED-WORK.md` for what was borrowed and what was deliberately not
+copied.
+
 ## Adding a Reasoning Engine
 
 1. Implement `ForwardReasoner`, `ReverseReasoner`, or `ConsistencyChecker` protocol.

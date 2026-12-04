@@ -39,6 +39,11 @@ def _flat_evidence_rows(payload: dict) -> list[dict]:
                     "description": (item.get("description") or item.get("reason") or "")[:400],
                     "supports": ";".join(item.get("supports") or []),
                     "contradicts": ";".join(item.get("contradicts") or []),
+                    "resistance_class": (item.get("resistance_classification") or {}).get(
+                        "resistance_class", ""
+                    ),
+                    "effect_scope": (item.get("effect_scope") or {}).get("scope", ""),
+                    "external_tool": (item.get("external_predictor") or {}).get("tool_name", ""),
                 }
             )
 

@@ -31,6 +31,22 @@ window.PSF_I18N = (function () {
     "Moderate": "中",
     "Weak": "弱",
     "Low confidence": "低置信度",
+    "Local and distal context": "接触邻域与远端上下文",
+    "External predictors": "外部预测工具",
+    "direct_contact": "直接接触邻域",
+    "distal_indirect": "间接/远端",
+    "decreased_ligand_binding": "药物/配体结合减弱",
+    "increased_substrate_binding": "内源配体/底物结合增强",
+    "conformational_or_stability": "构象或稳定性变化",
+    "insufficient_evidence": "证据不足",
+    "Resistance class": "耐药机制类别",
+    "Effect scope": "作用范围",
+    "Measure": "测量",
+    "System": "体系",
+    "Supports if": "支持如果",
+    "Contradicts if": "否定如果",
+    "Indirect or distal effect inferred from a static structure. A single coordinate model, or a static wild-type/mutant pair, cannot establish conformational coupling, rearrangements outside the contact shell, or dynamic allostery. This remains a hypothesis until an ensemble, a mutant-state comparison aimed at that motion, or a dynamics run is available.":
+      "该间接或远端效应是从静态结构推断的。单个坐标模型或静态野生型/突变体配对不能确立构象偶联、接触壳层之外的重排或动态别构。在获得系综、针对该运动的突变体比较或动力学计算之前，这仍是假设。",
 
     // ---- evidence titles ----
     "Nearest heavy-atom distance comparison": "最近重原子距离对比（WT vs 突变体）",

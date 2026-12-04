@@ -26,6 +26,27 @@ class MechanismCategory(StrEnum):
     HYPOTHESIZED = "hypothesized"
 
 
+class EffectScopeKind(StrEnum):
+    """Direct contact-neighborhood effect versus an indirect/distal hypothesis.
+
+    The split follows the direct-versus-distal organization in RipplePLM and
+    the static-structure caution in Cheng et al. (bioRxiv 2026,
+    doi:10.64898/2026.10.09.757856): an indirect effect read from one
+    coordinate model is a hypothesis, not a demonstrated conformational path.
+    """
+
+    DIRECT_CONTACT = "direct_contact"
+    DISTAL_INDIRECT = "distal_indirect"
+
+
+class EffectScopeTag(ScientificModel):
+    """How a mechanism relates to the mutation site's ligand neighborhood."""
+
+    scope: EffectScopeKind
+    basis: str = Field(min_length=1)
+    static_structure_warning: str | None = None
+
+
 # ---------------------------------------------------------------------------
 # Evidence Graph (V2 Phase 3C)
 # ---------------------------------------------------------------------------
@@ -65,3 +86,4 @@ class StructuralMechanism(Claim):
     affected_region: str | None = None
     category: MechanismCategory | None = None
     evidence_graph: EvidenceGraph | None = None
+    effect_scope: EffectScopeTag | None = None

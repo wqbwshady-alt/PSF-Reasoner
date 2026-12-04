@@ -183,10 +183,13 @@ function qualLabel(item) {
     const p = item.confidence;
     qc = p >= 0.70 ? "strong" : p >= 0.45 ? "moderate" : p >= 0.25 ? "weak" : "insufficient";
   }
-  const labels = { strong: "强", moderate: "中", weak: "弱", insufficient: "低置信度" };
+  const uncalibrated = item.calibration_status !== "calibrated";
+  const labels = uncalibrated
+    ? { strong: "未校准·高", moderate: "未校准·中", weak: "未校准·低", insufficient: "未校准·不足" }
+    : { strong: "强", moderate: "中", weak: "弱", insufficient: "低置信度" };
   const cls = { strong: "ev-label strong", moderate: "ev-label moderate", weak: "ev-label weak", insufficient: "ev-label weak" };
   if (!qc) return "";
-  const h = item.calibration_status === "heuristic" ? " ⚠" : "";
+  const h = uncalibrated ? " ⚠" : "";
   return `<span class="${cls[qc] || 'ev-label weak'}">${labels[qc] || qc}${h}</span>`;
 }
 
@@ -215,7 +218,44 @@ function evidenceCard(item) {
     ${desc ? `<div class="ev-desc">${esc(zh(desc))}</div>` : ''}
     ${impact ? `<div class="ev-desc">${esc(zh(impact))}</div>` : ''}
     ${val ? `<div class="ev-data">${esc(val)}</div>` : ''}
+    ${scopeBlock(item)}
+    ${resistanceBlock(item)}
+    ${criterionBlock(item)}
+    ${externalBlock(item)}
   </div>`;
+}
+
+function scopeBlock(item) {
+  const scope = item.effect_scope;
+  if (!scope) return "";
+  const warn = scope.static_structure_warning
+    ? `<div class="ev-warn">${esc(zh(scope.static_structure_warning))}</div>` : "";
+  return `<div class="ev-data">${esc(zh("Effect scope"))}: ${esc(zh(scope.scope))} — ${esc(zh(scope.basis))}</div>${warn}`;
+}
+
+function resistanceBlock(item) {
+  const rc = item.resistance_classification;
+  if (!rc) return "";
+  const needed = (rc.evidence_needed || []).map(line => `<li>${esc(zh(line))}</li>`).join("");
+  return `<div class="ev-data">${esc(zh("Resistance class"))}: ${esc(zh(rc.resistance_class))}</div>` +
+    `<div class="ev-desc">${esc(zh(rc.basis))}</div>` +
+    (needed ? `<ul class="ev-need">${needed}</ul>` : "");
+}
+
+function criterionBlock(item) {
+  const c = item.criterion;
+  if (!c) return "";
+  const curated = c.curated_context ? `<div class="ev-desc">${esc(zh(c.curated_context))}</div>` : "";
+  return `<div class="ev-data">${esc(zh("Measure"))}: ${esc(zh(c.measure))}<br>` +
+    `${esc(zh("System"))}: ${esc(zh(c.system))}<br>` +
+    `${esc(zh("Supports if"))}: ${esc(zh(c.supports_if))}<br>` +
+    `${esc(zh("Contradicts if"))}: ${esc(zh(c.contradicts_if))}</div>${curated}`;
+}
+
+function externalBlock(item) {
+  const tool = item.external_predictor;
+  if (!tool) return "";
+  return `<div class="ev-warn">${esc(tool.tool_name)} · ${esc(zh(tool.method || ""))} · sandboxed external evidence, not a PSF binding free energy</div>`;
 }
 
 function renderQC(qc) {
@@ -368,6 +408,33 @@ function renderGapAnalysis(mechanisms, missing) {
     }).join("") + `</div>`;
 }
 
+function renderSpatialNarrative(narrative) {
+  if (!narrative) return "";
+  const block = (title, lines) => {
+    const items = lines || [];
+    if (!items.length) return "";
+    return `<div class="narrative-col"><div class="narrative-label">${esc(title)}</div><ul>${items.map(line => `<li>${esc(zh(line))}</li>`).join("")}</ul></div>`;
+  };
+  const warnings = (narrative.warnings || []).map(line => `<div class="ev-warn">${esc(zh(line))}</div>`).join("");
+  return section(zh("Local and distal context"), "组织方式", "purple") +
+    `<div class="narrative-grid">` +
+    block("接触邻域", narrative.local_contact) +
+    block("远端 / 网络", narrative.distal_context) +
+    `</div>${warnings}</div>`;
+}
+
+function renderExternalPredictors(statuses) {
+  const rows = statuses || [];
+  if (!rows.length) return "";
+  return section(zh("External predictors"), "沙箱", "yellow") +
+    rows.map(row => {
+      const state = row.invoked ? "已记录" : (row.available ? "已安装，未运行" : "未安装，已跳过");
+      return `<div class="evidence-card" style="border-left-color:var(--amber)">` +
+        `<div class="ev-top"><span class="ev-title">${esc(row.tool_name)}</span><span class="ev-label weak">${esc(state)}</span></div>` +
+        `<div class="ev-desc">${esc(zh(row.note || ""))}</div></div>`;
+    }).join("") + `</div>`;
+}
+
 function renderSummary(mechanisms, hypotheses, validation) {
   const mechs = mechanisms || [];
   const hyps = hypotheses || [];
@@ -376,11 +443,12 @@ function renderSummary(mechanisms, hypotheses, validation) {
   const moderate = mechs.filter(m => m.confidence >= 0.45 && m.confidence < 0.7);
   const weak = mechs.filter(m => m.confidence < 0.45 || m.category === "hypothesized");
 
-  return section(zh("Executive Summary"), "", "green") +
+  return section(zh("Executive Summary"), "未校准", "yellow") +
+    `<div style="font-size:.72rem;color:var(--text-muted);margin-bottom:8px">以下三栏是未校准启发式分数的分箱，不是概率，也不是结合自由能。证据状态（observed / computed / inferred / required）才是证据等级。</div>` +
     `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">` +
-    `<div style="padding:8px;background:var(--green-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--green)">强支持</div><div style="font-size:.75rem;font-weight:600">${strong.length ? strong.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
-    `<div style="padding:8px;background:var(--amber-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--amber)">中等支持</div><div style="font-size:.75rem;font-weight:600">${moderate.length ? moderate.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
-    `<div style="padding:8px;background:var(--red-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--red)">弱支持</div><div style="font-size:.75rem;font-weight:600">${weak.length ? weak.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
+    `<div style="padding:8px;background:var(--green-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--green)">未校准分箱·高</div><div style="font-size:.75rem;font-weight:600">${strong.length ? strong.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
+    `<div style="padding:8px;background:var(--amber-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--amber)">未校准分箱·中</div><div style="font-size:.75rem;font-weight:600">${moderate.length ? moderate.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
+    `<div style="padding:8px;background:var(--red-light);border-radius:4px"><div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.5px;color:var(--red)">未校准分箱·低</div><div style="font-size:.75rem;font-weight:600">${weak.length ? weak.map(m=>esc(zh(m.title))).join(', ') : '—'}</div></div>` +
     `</div>` +
     (hyps.length ? `<div style="font-size:.78rem;margin:6px 0">功能方向: ${hyps.map(h => `${h.direction==='decrease'?'↓':'↑'} ${esc(zh(h.title))}`).join(' · ')}</div>` : "") +
     (steps.length ? `<div style="font-size:.72rem;color:var(--text-muted);margin-top:6px">下一步验证: ${steps.map(s => `<strong>P${s.priority}</strong> ${esc(zh(s.objective))}`).join(' → ')}</div>` : "") +
@@ -446,6 +514,8 @@ function renderReport(data) {
 
   // Executive Summary
   html += renderSummary(r.structural_mechanisms, r.functional_hypotheses, r.validation_plan);
+  html += renderSpatialNarrative(r.spatial_narrative);
+  html += renderExternalPredictors(r.external_predictors);
 
   // QC
   html += renderQC(r.structure_qc);

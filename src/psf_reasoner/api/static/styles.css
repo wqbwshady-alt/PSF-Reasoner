@@ -203,6 +203,16 @@ body {
 .ev-label.weak { background: var(--red-light); color: var(--red); }
 .evidence-card .ev-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
 .evidence-card .ev-data { font-family: var(--font-mono); font-size: 0.72rem; color: var(--teal); margin-top: 2px; }
+.ev-warn {
+  margin-top: 6px; padding: 6px 8px; border-radius: 4px;
+  background: var(--amber-light); color: #92400e; font-size: 0.75rem;
+}
+.ev-need { margin: 4px 0 0 18px; font-size: 0.72rem; color: var(--text-muted); }
+.narrative-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.narrative-col { background: var(--bg); border-radius: 6px; padding: 8px 10px; }
+.narrative-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); margin-bottom: 4px; }
+.narrative-col ul { margin: 0; padding-left: 16px; font-size: 0.75rem; }
+@media (max-width: 800px) { .narrative-grid { grid-template-columns: 1fr; } }
 
 /* QC section */
 .qc-grade {

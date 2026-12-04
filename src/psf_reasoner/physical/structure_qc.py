@@ -23,11 +23,30 @@ from psf_reasoner.schemas.preparation import (
 # Residue sets for pocket definition (HIV-1 protease numbering as default;
 # the pocket is ligand-centric and derived from the structure itself).
 # ---------------------------------------------------------------------------
-_STANDARD_RESIDUE_NAMES = frozenset({
-    "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS",
-    "ILE", "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP",
-    "TYR", "VAL",
-})
+_STANDARD_RESIDUE_NAMES = frozenset(
+    {
+        "ALA",
+        "ARG",
+        "ASN",
+        "ASP",
+        "CYS",
+        "GLN",
+        "GLU",
+        "GLY",
+        "HIS",
+        "ILE",
+        "LEU",
+        "LYS",
+        "MET",
+        "PHE",
+        "PRO",
+        "SER",
+        "THR",
+        "TRP",
+        "TYR",
+        "VAL",
+    }
+)
 
 
 class StructureQCProvider:
@@ -72,9 +91,7 @@ class StructureQCProvider:
         rmsd_ligand = _ligand_rmsd(reference, mutant, request.ligand.identifier)
 
         # -- ligand mapping summary --------------------------------------
-        ligand_summary = _ligand_mapping_summary(
-            reference, mutant, request.ligand.identifier
-        )
+        ligand_summary = _ligand_mapping_summary(reference, mutant, request.ligand.identifier)
 
         issues = list(chain_issues)
 
@@ -91,8 +108,9 @@ class StructureQCProvider:
             ),
             altloc_ref=altloc_ref,
             altloc_mut=altloc_mut,
-            chain_mismatch=any(m.sequence_identity is not None and m.sequence_identity < 0.95
-                              for m in chain_mappings),
+            chain_mismatch=any(
+                m.sequence_identity is not None and m.sequence_identity < 0.95 for m in chain_mappings
+            ),
         )
 
         return StructureQCReport(
@@ -141,18 +159,29 @@ def _chain_mappings(
     for chain in all_chains:
         ref_residues = _numbered_residues(reference, chain)
         mut_residues = _numbered_residues(mutant, chain)
+        in_reference = chain in ref_chains
+        in_mutant = chain in mut_chains
+        if not chain or not in_reference or not in_mutant:
+            side = "both structures" if not chain else "the reference" if in_reference else "the mutant"
+            issues.append(
+                PreparationIssue(
+                    code="chain_not_paired",
+                    message=(
+                        f"Protein chain {chain or '(blank)'} is not in both structures "
+                        f"(present in {side}) and was not mapped."
+                    ),
+                    affected_entities=(chain or "blank",),
+                )
+            )
+            continue
         ref_names = frozenset(ref_residues.values())
         mut_names = frozenset(mut_residues.values())
         common = ref_names & mut_names
-        identity = (
-            len(common) / max(len(ref_names | mut_names), 1)
-            if (ref_names or mut_names)
-            else None
-        )
+        identity = len(common) / max(len(ref_names | mut_names), 1) if (ref_names or mut_names) else None
         mappings.append(
             ChainMapping(
-                reference_chain=chain if chain in ref_chains else "",
-                mutant_chain=chain if chain in mut_chains else "",
+                reference_chain=chain,
+                mutant_chain=chain,
                 reference_residue_count=len(ref_residues),
                 mutant_residue_count=len(mut_residues),
                 sequence_identity=round(identity, 3) if identity is not None else None,
@@ -170,9 +199,7 @@ def _chain_mappings(
                         affected_entities=(chain,),
                     )
                 )
-            if chain in ref_chains and chain in mut_chains and (
-                len(ref_residues) != len(mut_residues)
-            ):
+            if chain in ref_chains and chain in mut_chains and (len(ref_residues) != len(mut_residues)):
                 issues.append(
                     PreparationIssue(
                         code="chain_residue_count_mismatch",
@@ -194,9 +221,7 @@ def _protein_chains(structure: ParsedStructure) -> set[str]:
     return chains
 
 
-def _numbered_residues(
-    structure: ParsedStructure, chain: str
-) -> dict[int, str]:
+def _numbered_residues(structure: ParsedStructure, chain: str) -> dict[int, str]:
     result: dict[int, str] = {}
     for residue in structure.residues:
         if residue.is_hetero or residue.is_water:
@@ -244,8 +269,7 @@ def _missing_residue_labels(structure: ParsedStructure) -> tuple[str, ...]:
     for residue in structure.residues:
         if residue.is_hetero or residue.is_water:
             continue
-        atom_names = frozenset(atom.name for atom in residue.atoms
-                               if atom.element not in {"D", "H"})
+        atom_names = frozenset(atom.name for atom in residue.atoms if atom.element not in {"D", "H"})
         backbone = {"N", "CA", "C", "O"}
         if not backbone.issubset(atom_names):
             labels.append(residue.identity.label)
@@ -263,24 +287,16 @@ def _missing_atom_labels(structure: ParsedStructure) -> tuple[str, ...]:
     return tuple(labels)
 
 
-def _occupancy_issues(
-    reference: ParsedStructure, mutant: ParsedStructure
-) -> list[str]:
+def _occupancy_issues(reference: ParsedStructure, mutant: ParsedStructure) -> list[str]:
     issues: list[str] = []
     for role, structure in (("reference", reference), ("mutant", mutant)):
         low_occ = [
-            atom.label
-            for residue in structure.residues
-            for atom in residue.atoms
-            if atom.occupancy < 0.5
+            atom.label for residue in structure.residues for atom in residue.atoms if atom.occupancy < 0.5
         ]
         if low_occ:
             shown = low_occ[:10]
             suffix = "" if len(low_occ) <= 10 else f" and {len(low_occ) - 10} more"
-            issues.append(
-                f"{role}: {len(low_occ)} atoms with occupancy < 0.5 "
-                f"({', '.join(shown)}{suffix})"
-            )
+            issues.append(f"{role}: {len(low_occ)} atoms with occupancy < 0.5 ({', '.join(shown)}{suffix})")
     return issues
 
 
@@ -308,9 +324,7 @@ def _pocket_ca_rmsd(
             if residue.is_hetero or residue.is_water:
                 continue
             for atom in residue.atoms:
-                if atom.name == "CA" and any(
-                    atom_distance(atom, la) <= POCKET_RADIUS for la in ligand_atoms
-                ):
+                if atom.name == "CA" and any(atom_distance(atom, la) <= POCKET_RADIUS for la in ligand_atoms):
                     ca_atoms.append(atom)
                     break
         return ca_atoms
@@ -382,11 +396,10 @@ def _rmsd(atoms_a, atoms_b) -> float:
     n = len(atoms_a)
     if n == 0:
         return 0.0
-    ssq = sum(
-        (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2
-        for a, b in zip(atoms_a, atoms_b)
-    )
+    pairs = zip(atoms_a, atoms_b, strict=False)
+    ssq = sum((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2 for a, b in pairs)
     import math
+
     return math.sqrt(ssq / n)
 
 

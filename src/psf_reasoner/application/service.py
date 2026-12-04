@@ -13,12 +13,14 @@ composition root in ``psf_reasoner.bootstrap``.
 
 from psf_reasoner.identifiers import make_id
 from psf_reasoner.physical.base import PhysicalEvidenceProvider
+from psf_reasoner.physical.external_predictors import probe_external_predictors
 from psf_reasoner.physical.modeling import (
     MutationModeler,
     MutationModelingUnavailableError,
 )
 from psf_reasoner.physical.preparation import StructurePreparationInspector
 from psf_reasoner.physical.structure_qc import StructureQCProvider
+from psf_reasoner.reasoning.annotate import annotate_report_parts
 from psf_reasoner.reasoning.protocols import ConsistencyChecker, ForwardReasoner, ReverseReasoner
 from psf_reasoner.schemas.common import CalibrationStatus, Claim
 from psf_reasoner.schemas.inputs import AnalysisRequest
@@ -84,27 +86,30 @@ class AnalysisService:
         known_ids = frozenset(
             claim.id
             for group in (
-                all_evidence, mechanisms, forward.hypotheses,
-                reverse.candidates, checks,
+                all_evidence,
+                mechanisms,
+                forward.hypotheses,
+                reverse.candidates,
+                checks,
             )
             for claim in group
         )
         all_evidence = _sanitize_supports(all_evidence, known_ids)
         mechanisms = _sanitize_supports(mechanisms, known_ids)
-        hypotheses = _sanitize_supports(
-            forward.hypotheses, known_ids
-        )
-        candidates = _sanitize_supports(
-            reverse.candidates, known_ids
+        hypotheses = _sanitize_supports(forward.hypotheses, known_ids)
+        candidates = _sanitize_supports(reverse.candidates, known_ids)
+        mechanisms, hypotheses, candidates, steps, narrative = annotate_report_parts(
+            effective_request,
+            all_evidence,
+            mechanisms,
+            hypotheses,
+            candidates,
+            steps,
         )
         # Also filter expected_evidence on ReverseCandidate
         candidates = tuple(
             candidate.model_copy(
-                update={
-                    "expected_evidence": tuple(
-                        e for e in candidate.expected_evidence if e in known_ids
-                    )
-                }
+                update={"expected_evidence": tuple(e for e in candidate.expected_evidence if e in known_ids)}
             )
             if any(e not in known_ids for e in candidate.expected_evidence)
             else candidate
@@ -130,6 +135,8 @@ class AnalysisService:
             consistency_checks=checks,
             missing_evidence=missing,
             validation_plan=ValidationPlan(steps=steps),
+            spatial_narrative=narrative,
+            external_predictors=probe_external_predictors(request),
             confidence=confidence,
             calibration_status=CalibrationStatus.HEURISTIC,
             limitations=(
@@ -141,6 +148,9 @@ class AnalysisService:
                 "Baseline structural mechanisms remain qualitative; coordinate evidence describes "
                 "only the supplied reference and mutant structures.",
                 "Required evidence denotes predictions to test, not completed calculations.",
+                "Resistance classes and direct-versus-distal tags are evidence-gated labels, "
+                "not calibrated predictions. External predictor values, when present, are "
+                "sandboxed and are not PSF binding free energies.",
             ),
         )
 
@@ -206,8 +216,6 @@ def _sanitize_supports[T: Claim](claims: tuple[T, ...], known_ids: frozenset[str
         valid_supports = tuple(s for s in claim.supports if s in known_ids)
         valid_contradicts = tuple(c for c in claim.contradicts if c in known_ids)
         if valid_supports != claim.supports or valid_contradicts != claim.contradicts:
-            claim = claim.model_copy(
-                update={"supports": valid_supports, "contradicts": valid_contradicts}
-            )
+            claim = claim.model_copy(update={"supports": valid_supports, "contradicts": valid_contradicts})
         cleaned.append(claim)
     return tuple(cleaned)

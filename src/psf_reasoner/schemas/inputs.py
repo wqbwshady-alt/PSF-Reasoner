@@ -69,6 +69,25 @@ class PhenotypeSpec(ScientificModel):
     description: str | None = None
 
 
+class SuppliedExternalPrediction(ScientificModel):
+    """A caller-supplied external predictor result.
+
+    ``direction`` is the affinity effect, not the sign of an arbitrary score:
+    ``decrease`` means the tool reports weaker ligand binding, ``increase``
+    means tighter ligand binding, and ``unknown`` is not used to assign a
+    resistance class. The value stays sandboxed evidence.
+    """
+
+    tool_name: str = Field(min_length=1, max_length=64)
+    method: str = Field(min_length=1)
+    result_value: float
+    result_unit: str = Field(min_length=1, max_length=32)
+    direction: Direction = Direction.UNKNOWN
+    tool_version: str = ""
+    limitations: tuple[str, ...] = ()
+    result_kind: str = Field(default="external_score", min_length=1, max_length=64)
+
+
 class AnalysisMode(StrEnum):
     FORWARD = "forward"
     REVERSE = "reverse"
@@ -107,6 +126,10 @@ class AnalysisRequest(ScientificModel):
     mutation: MutationSpec | None = None
     phenotype: PhenotypeSpec | None = None
     study_context: str | None = None
+    # Optional comparison partner. Presence alone does not establish a class.
+    substrate_structure: StructureInput | None = None
+    endogenous_ligand: LigandSpec | None = None
+    external_predictions: tuple[SuppliedExternalPrediction, ...] = ()
 
     @model_validator(mode="after")
     def require_reasoning_anchor(self) -> AnalysisRequest:
