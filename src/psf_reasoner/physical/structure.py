@@ -165,7 +165,9 @@ class StructureParser:
             raise StructureAnalysisError(f"structure file does not exist: {path}")
         try:
             structure = gemmi.read_structure(str(path))
-        except RuntimeError as error:
+        except (RuntimeError, ValueError) as error:
+            # gemmi raises ValueError for malformed mmCIF. Keep the path in the
+            # domain error; the public API scrubs server paths before responding.
             raise StructureAnalysisError(f"could not parse structure file {path}: {error}") from error
 
         if structure_input.model_index >= len(structure):

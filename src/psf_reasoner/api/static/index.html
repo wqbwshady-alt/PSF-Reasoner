@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/client/styles.css?v=v5a" />
+<link rel="stylesheet" href="/client/styles.css?v=v5b" />
 <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
 </head>
 <body>
@@ -77,11 +77,12 @@
         <button type="button" class="btn-ghost" id="run-v3-example" style="font-family:monospace;font-size:0.75rem">V82A 因果推理</button>
       </div>
     </form>
-    <p class="sidebar-note">上传文件将保存在服务端 uploads 目录（会话级），导出文件从当前会话的报告生成</p>
+    <p class="sidebar-note">上传不超过 25 MB。示例使用内置 fixture id，不发送服务器路径。导出文件只存在于当前进程会话。</p>
   </aside>
 
   <!-- Main -->
   <main class="main">
+    <p class="demo-banner">This demo is an evidence-gated mechanism tool, not a binding-affinity predictor. Confidence is uncalibrated. 证据门控的机制推理工具，不是结合亲和力预测器。置信度未经校准。</p>
     <!-- Loading -->
     <div class="loading-state hidden" id="loading-state">
       <div class="bio-loader">
@@ -148,6 +149,6 @@
 </div>
 
 <script src="/client/i18n.js?v=v1"></script>
-<script src="/client/app.js?v=v5d"></script>
+<script src="/client/app.js?v=v5e"></script>
 </body>
 </html>

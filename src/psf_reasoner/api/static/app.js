@@ -1,14 +1,14 @@
 /* PSF-Reasoner v5 Client — honest, wired end-to-end workbench */
 
 const examplePayload = {
-  structure: { path: "examples/data/1sdt.cif", format: "mmcif", model_index: 0 },
-  mutant_structure: { path: "examples/data/1sdv.cif", format: "mmcif", model_index: 0 },
+  structure: { fixture_id: "hiv1-protease-wt-1sdt", format: "mmcif", model_index: 0 },
+  mutant_structure: { fixture_id: "hiv1-protease-v82a-1sdv", format: "mmcif", model_index: 0 },
   ligand: { identifier: "MK1" },
   mutation: { notation: "V82A", chain: "A" },
   phenotype: { name: "drug_resistance", direction: "increase" },
 };
 const reverseExamplePayload = {
-  structure: { path: "examples/data/1sdt.cif", format: "mmcif", model_index: 0 },
+  structure: { fixture_id: "hiv1-protease-wt-1sdt", format: "mmcif", model_index: 0 },
   ligand: { identifier: "MK1" },
   phenotype: { name: "drug_resistance", direction: "increase" },
 };
@@ -42,7 +42,7 @@ const els = {
 // ---------------------------------------------------------------------------
 let viewer = null;
 let viewerMode = "reference";
-let structureData = { reference: null, mutant: null }; // { pdbText, path, uploadId }
+let structureData = { reference: null, mutant: null }; // { pdbText, path, uploadId, fixtureId }
 let highlightState = { chain: "", resi: "", ligand: "", neighbors: [] };
 
 function initViewer() {
@@ -51,11 +51,13 @@ function initViewer() {
   catch (e) { showError("3D 查看器初始化失败: " + e.message); }
 }
 
-async function loadPDB(path, uploadId) {
+async function loadPDB(path, uploadId, fixtureId) {
   const p = new URLSearchParams();
-  if (uploadId) p.set("upload_id", uploadId); else p.set("path", path);
+  if (uploadId) p.set("upload_id", uploadId);
+  else if (fixtureId) p.set("fixture_id", fixtureId);
+  else p.set("path", path);
   const r = await fetch(`/structure?${p.toString()}`);
-  if (!r.ok) throw new Error(`无法加载结构: ${path || uploadId}`);
+  if (!r.ok) throw new Error(`无法加载结构: ${fixtureId || uploadId || "structure"}`);
   return r.text();
 }
 
@@ -95,7 +97,7 @@ async function showStructurePanel() {
   try {
     const entry = structureData[viewerMode];
     if (!entry) throw new Error(viewerMode === "mutant" ? "未提供突变体结构" : "未提供参考结构");
-    if (!entry.pdbText) entry.pdbText = await loadPDB(entry.path, entry.uploadId);
+    if (!entry.pdbText) entry.pdbText = await loadPDB(entry.path, entry.uploadId, entry.fixtureId);
     viewer.removeAllSurfaces();
     viewer.removeAllModels();
     viewer.addModel(entry.pdbText, "pdb");
@@ -173,7 +175,10 @@ const num = (v, u = "") => v == null ? "—" : `${Number(v).toFixed(3)}${u ? " "
 async function api(url, opts) {
   const r = await fetch(url, opts);
   const b = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(b.detail || "请求失败");
+  if (r.status === 401 || r.status === 403) {
+    throw new Error(b.detail || "需要访问令牌。请刷新页面并输入共享 demo token。");
+  }
+  if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "请求失败");
   return b;
 }
 
@@ -410,6 +415,8 @@ function renderReport(data) {
   const mutPath = r.request?.mutant_structure?.path || "";
   const refUpId = r.request?.structure?.upload_id || "";
   const mutUpId = r.request?.mutant_structure?.upload_id || "";
+  const refFix = r.request?.structure?.fixture_id || "";
+  const mutFix = r.request?.mutant_structure?.fixture_id || "";
 
   // Whitelist: only the exact value "calibrated" may render as calibrated.
   const calStatus = r.calibration_status;
@@ -461,7 +468,7 @@ function renderReport(data) {
     `<div class="evidence-list">${r.physical_evidence.map(evidenceCard).join('')}</div>` +
     `<div style="margin-top:10px">
       <button class="btn-ghost struct-btn" data-type="reference" style="width:auto;display:inline-block;margin-right:6px">查看 WT 结构</button>
-      ${mutPath || mutUpId ? `<button class="btn-ghost struct-btn" data-type="mutant" style="width:auto;display:inline-block">查看 Mutant 结构</button>` : ""}
+      ${mutPath || mutUpId || mutFix ? `<button class="btn-ghost struct-btn" data-type="mutant" style="width:auto;display:inline-block">查看 Mutant 结构</button>` : ""}
     </div>` +
     `</div>`;
 
@@ -513,8 +520,10 @@ function renderReport(data) {
   els.report.querySelectorAll(".struct-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       viewerMode = btn.dataset.type;
-      structureData.reference = refPath || refUpId ? { pdbText: null, path: refPath, uploadId: refUpId } : null;
-      structureData.mutant = mutPath || mutUpId ? { pdbText: null, path: mutPath, uploadId: mutUpId } : null;
+      const hasRef = refPath || refUpId || refFix;
+      const hasMut = mutPath || mutUpId || mutFix;
+      structureData.reference = hasRef ? { pdbText: null, path: refPath, uploadId: refUpId, fixtureId: refFix } : null;
+      structureData.mutant = hasMut ? { pdbText: null, path: mutPath, uploadId: mutUpId, fixtureId: mutFix } : null;
       $$(".viewer-tab").forEach(x => x.classList.toggle("active", x.dataset.mode === viewerMode));
       showStructurePanel();
     });
@@ -620,11 +629,11 @@ $$(".mode-tab").forEach(tab => {
   });
 });
 
-// Health check
-fetch("/health").then(r => {
-  if (r.ok) $("#api-status").innerHTML = '● 就绪';
-  else throw new Error();
+// Health check. /health stays open when a demo token is configured.
+fetch("/health").then(r => r.json()).then(data => {
+  if (!data || data.status !== "ok") throw new Error();
+  $("#api-status").textContent = data.mode === "public" ? "● 受保护演示" : "● 就绪";
 }).catch(() => {
-  $("#api-status").innerHTML = '● 离线';
-  $("#api-status").style.color = 'var(--red)';
+  $("#api-status").textContent = "● 离线";
+  $("#api-status").style.color = "var(--red)";
 });
